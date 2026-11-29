@@ -14,6 +14,7 @@ import {
 } from "../services/api";
 
 import { exportDesignPDF } from "../utils/exportDesignPDF";
+import { exportComparisonPDF } from "../utils/exportComparisonPDF";
 
 import GarmentViewer, {
   type GarmentType,
@@ -116,13 +117,12 @@ export default function SavedDesigns({
   refreshKey,
   onLoadDesign,
 }: SavedDesignsProps) {
+
   // ==========================================
   // SAVED DESIGNS STATE
   // ==========================================
 
-  const [designs, setDesigns] =
-    useState<SavedDesign[]>([]);
-
+  const [designs, setDesigns] = useState<SavedDesign[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [retryKey, setRetryKey] = useState(0);
   const [loadError, setLoadError] = useState("");
@@ -170,6 +170,16 @@ export default function SavedDesigns({
     useState<number | null>(null);
 
   const historyRequestId = useRef(0);
+
+  // ==========================================
+  // 3D PREVIEW REFERENCES
+  // ==========================================
+
+  const firstPreviewRef =
+    useRef<HTMLDivElement>(null);
+
+  const secondPreviewRef =
+    useRef<HTMLDivElement>(null);
 
   // ==========================================
   // VERSION COMPARISON STATE
@@ -363,6 +373,74 @@ export default function SavedDesigns({
   function handleSwapVersions() {
     setFirstVersionNumber(secondVersionNumber);
     setSecondVersionNumber(firstVersionNumber);
+  }
+
+  // ==========================================
+  // CAPTURE 3D PREVIEW
+  // Sprint 9 - Task 5
+  // ==========================================
+
+  function capturePreview(
+    container: HTMLDivElement | null
+  ): string | undefined {
+    try {
+      const canvas = container?.querySelector("canvas");
+
+      if (!canvas || !canvas.width || !canvas.height) {
+        return undefined;
+      }
+
+      const image = canvas.toDataURL("image/png");
+
+      return image.startsWith("data:image/png;base64,")
+        ? image
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // ==========================================
+  // EXPORT VERSION COMPARISON PDF
+  // Sprint 9 - Task 5
+  // ==========================================
+
+  function handleExportComparisonPDF() {
+    if (!firstVersion || !secondVersion || isUpdating) {
+      return;
+    }
+
+    try {
+      const firstImage = capturePreview(
+        firstPreviewRef.current
+      );
+
+      const secondImage = capturePreview(
+        secondPreviewRef.current
+      );
+
+      exportComparisonPDF(
+        firstVersion,
+        secondVersion,
+        {
+          firstImage,
+          secondImage,
+        }
+      );
+
+      showSuccess(
+        firstImage && secondImage
+          ? "Comparison PDF download started."
+          : "Comparison PDF download started. Unavailable 3D previews use color swatches."
+      );
+    } catch (error) {
+      showError(
+        getErrorMessage(
+          error,
+          "Unable to export comparison PDF."
+        )
+      );
+    }
   }
 
   // ==========================================
@@ -637,7 +715,7 @@ export default function SavedDesigns({
   }
 
   // ==========================================
-  // PDF EXPORT
+  // SINGLE DESIGN PDF EXPORT
   // ==========================================
 
   function handleDownloadPDF(design: SavedDesign) {
@@ -713,9 +791,7 @@ export default function SavedDesigns({
 
     try {
       await copyDesignText(shareText);
-
       setShareDesign(null);
-
       showSuccess("Design details copied.");
     } catch {
       showError("Unable to copy design details.");
@@ -787,7 +863,6 @@ export default function SavedDesigns({
 
   // ==========================================
   // 3D VERSION PREVIEW
-  // Sprint 9 - Task 4
   // ==========================================
 
   function render3DVersionPreview(
@@ -807,6 +882,11 @@ export default function SavedDesigns({
     return (
       <div
         key={`${index}-${version.id}`}
+        ref={
+          index === 0
+            ? firstPreviewRef
+            : secondPreviewRef
+        }
         className="version-3d-preview"
         style={{
           border: "1px solid #d8b4fe",
@@ -1087,6 +1167,57 @@ export default function SavedDesigns({
             {render3DVersionPreview(firstVersion, 0)}
             {render3DVersionPreview(secondVersion, 1)}
           </div>
+        </div>
+
+        {/* EXPORT COMPARISON PDF */}
+
+        <div
+          style={{
+            marginBottom: "20px",
+            padding: "14px",
+            border: "1px solid #d8b4fe",
+            borderRadius: "10px",
+          }}
+        >
+          <h4 style={{ marginTop: 0 }}>
+            Export Comparison Report
+          </h4>
+
+          <p
+            style={{
+              fontSize: "13px",
+              marginBottom: "12px",
+            }}
+          >
+            Download a PDF report containing both 3D
+            garment previews, version details, color
+            information, and highlighted design changes.
+          </p>
+
+          <button
+            type="button"
+            className="primary-button"
+            disabled={isUpdating}
+            onClick={handleExportComparisonPDF}
+            style={{
+              width: "100%",
+              marginBottom: "8px",
+            }}
+          >
+            📄 Export Comparison PDF
+          </button>
+
+          <p
+            style={{
+              fontSize: "12px",
+              opacity: 0.8,
+              marginBottom: 0,
+            }}
+          >
+            The report captures the current camera
+            angle of each 3D garment. If a preview
+            cannot be captured, a color swatch is used.
+          </p>
         </div>
 
         {/* SIDE-BY-SIDE COLOR PREVIEWS */}

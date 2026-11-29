@@ -161,10 +161,14 @@ def generate_fashion_suggestion(
         ),
     ]
 
-    # Pick a consistent variation based on the prompt.
-    # This avoids random changes during repeated tests.
-    digest = hashlib.sha256(prompt.encode("utf-8")).digest()
-    index = int.from_bytes(digest[:4], "big") % len(descriptions)
+    digest = hashlib.sha256(
+        prompt.encode("utf-8")
+    ).digest()
+
+    index = (
+        int.from_bytes(digest[:4], "big")
+        % len(descriptions)
+    )
 
     description = descriptions[index]
 
@@ -174,3 +178,312 @@ def generate_fashion_suggestion(
         "fabric": fabric,
         "description": description,
     }
+
+# ==========================================
+# SPRINT 10 - TASK 1
+# COLOR PALETTE RECOMMENDATIONS
+# ==========================================
+
+COLOR_PALETTES = [
+    {
+        "id": "spring-bloom",
+        "name": "Spring Bloom",
+        "description": "Fresh pastel shades inspired by spring flowers.",
+        "colors": ["#F4B8C5", "#CDB4DB", "#B7D7A8", "#FFF1D0", "#A2D2FF"],
+        "tags": ["spring", "floral", "pastel", "casual", "dress", "skirt"],
+    },
+    {
+        "id": "summer-elegance",
+        "name": "Summer Elegance",
+        "description": "Light and sophisticated colors for warm-weather fashion.",
+        "colors": ["#F2C6C2", "#FFF1DF", "#C5A46D", "#879B85", "#AF777E"],
+        "tags": ["summer", "elegant", "dress", "evening", "wedding", "date"],
+    },
+    {
+        "id": "autumn-earth",
+        "name": "Autumn Earth",
+        "description": "Warm earthy tones inspired by autumn leaves.",
+        "colors": ["#A0522D", "#C97B63", "#D4A373", "#6B705C", "#E9D8A6"],
+        "tags": ["autumn", "fall", "bohemian", "vintage", "jacket", "casual"],
+    },
+    {
+        "id": "winter-luxury",
+        "name": "Winter Luxury",
+        "description": "Deep, rich colors for sophisticated winter outfits.",
+        "colors": ["#1B365D", "#800020", "#36454F", "#D8D8D8", "#F5F5F5"],
+        "tags": ["winter", "luxury", "formal", "jacket", "coat", "classic"],
+    },
+    {
+        "id": "royal-evening",
+        "name": "Royal Evening",
+        "description": "Rich jewel tones for glamorous evening occasions.",
+        "colors": ["#172B50", "#783C66", "#D4AF37", "#F4EBDD", "#252525"],
+        "tags": ["evening", "formal", "luxury", "party", "elegant", "dress"],
+    },
+    {
+        "id": "modern-minimalist",
+        "name": "Modern Minimalist",
+        "description": "Timeless neutral colors for a contemporary look.",
+        "colors": ["#E7D9CB", "#B9A89A", "#F8F5F0", "#6E6259", "#353535"],
+        "tags": ["minimalist", "modern", "office", "work", "classic", "shirt", "pants"],
+    },
+    {
+        "id": "wedding-romance",
+        "name": "Wedding Romance",
+        "description": "Romantic blush, lavender and champagne tones.",
+        "colors": ["#E8B4B8", "#D8B4E2", "#F7E7CE", "#9CAF88", "#B76E79"],
+        "tags": ["wedding", "romantic", "dress", "elegant", "spring", "date"],
+    },
+    {
+        "id": "office-chic",
+        "name": "Office Chic",
+        "description": "Professional shades for polished workplace outfits.",
+        "colors": ["#243447", "#595959", "#C4B7A6", "#F5F5F0", "#526D82"],
+        "tags": ["office", "work", "professional", "formal", "shirt", "pants", "jacket"],
+    },
+    {
+        "id": "party-glam",
+        "name": "Party Glam",
+        "description": "Bold statement colors for celebrations and nightlife.",
+        "colors": ["#C2185B", "#6A1B9A", "#D4AF37", "#1565C0", "#212121"],
+        "tags": ["party", "glam", "bold", "evening", "dress", "skirt"],
+    },
+    {
+        "id": "bohemian-dream",
+        "name": "Bohemian Dream",
+        "description": "Natural shades for free-spirited fashion.",
+        "colors": ["#BC6C25", "#DDA15E", "#606C38", "#FEFAE0", "#9C6644"],
+        "tags": ["bohemian", "boho", "vintage", "casual", "autumn", "skirt"],
+    },
+    {
+        "id": "coastal-breeze",
+        "name": "Coastal Breeze",
+        "description": "Refreshing ocean-inspired summer colors.",
+        "colors": ["#0077B6", "#90E0EF", "#CAF0F8", "#F5E6CC", "#48CAE4"],
+        "tags": ["summer", "beach", "casual", "shirt", "dress", "blue"],
+    },
+    {
+        "id": "street-style",
+        "name": "Urban Street Style",
+        "description": "Modern contrasting shades for streetwear.",
+        "colors": ["#212121", "#757575", "#F5F5F5", "#556B2F", "#D97706"],
+        "tags": ["sporty", "streetwear", "modern", "jacket", "pants", "casual"],
+    },
+    {
+        "id": "vintage-rose",
+        "name": "Vintage Rose",
+        "description": "Muted romantic colors inspired by vintage fashion.",
+        "colors": ["#B76E79", "#D6A5A5", "#C9B79C", "#7D8471", "#F3E5D8"],
+        "tags": ["vintage", "classic", "romantic", "dress", "skirt", "date"],
+    },
+    {
+        "id": "classic-monochrome",
+        "name": "Classic Monochrome",
+        "description": "Elegant grayscale shades for timeless fashion.",
+        "colors": ["#171717", "#404040", "#737373", "#BFBFBF", "#F5F5F5"],
+        "tags": ["minimalist", "classic", "formal", "office", "black", "white", "modern"],
+    },
+    {
+        "id": "tropical-sunset",
+        "name": "Tropical Sunset",
+        "description": "Vibrant sunset-inspired colors for playful fashion.",
+        "colors": ["#FF6B6B", "#FF9F43", "#FFD166", "#2A9D8F", "#E76F51"],
+        "tags": ["summer", "tropical", "beach", "party", "bold", "dress"],
+    },
+]
+
+
+def detect_season(prompt: str) -> str:
+    seasons = {
+        "spring": "Spring",
+        "summer": "Summer",
+        "autumn": "Autumn",
+        "fall": "Autumn",
+        "winter": "Winter",
+    }
+
+    return detect_label(prompt, seasons, "All Seasons")
+
+
+def detect_preferred_color(prompt: str) -> str | None:
+    hex_match = re.search(r"#[0-9a-fA-F]{6}\b", prompt)
+
+    if hex_match:
+        return hex_match.group().upper()
+
+    color_names = sorted(COLORS, key=len, reverse=True)
+
+    for name in color_names:
+        if contains_keyword(prompt, name):
+            return COLORS[name]
+
+    return None
+
+
+def calculate_palette_score(
+    palette: dict,
+    prompt: str,
+    garment: str,
+    season: str,
+    occasion: str,
+    style: str,
+) -> int:
+
+    score = 0
+
+    for tag in palette["tags"]:
+
+        if contains_keyword(prompt, tag):
+            score += 4
+
+        if tag == garment.lower():
+            score += 2
+
+        if tag == season.lower():
+            score += 5
+
+        if contains_keyword(occasion.lower(), tag):
+            score += 4
+
+        if contains_keyword(style.lower(), tag):
+            score += 3
+
+    return score
+
+
+def include_preferred_color(
+    colors: list[str],
+    preferred_color: str | None,
+) -> list[str]:
+
+    normalized_colors = [color.upper() for color in colors]
+
+    if not preferred_color:
+        return normalized_colors[:5]
+
+    updated_colors = [preferred_color.upper()]
+
+    for color in normalized_colors:
+        if color not in updated_colors:
+            updated_colors.append(color)
+
+    return updated_colors[:5]
+
+
+def generate_color_palettes(
+    user_description: str,
+    garment: str | None = None,
+    season: str | None = None,
+    occasion: str | None = None,
+    variation: int = 0,
+) -> dict:
+
+    prompt = user_description.strip().lower()
+
+    selected_garment = (
+        garment.strip()
+        if garment and garment.strip()
+        else detect_option(prompt, GARMENT_KEYWORDS, "Dress")
+    )
+
+    selected_season = (
+        season.strip()
+        if season and season.strip()
+        else detect_season(prompt)
+    )
+
+    if selected_season.lower() == "fall":
+        selected_season = "Autumn"
+
+    selected_occasion = (
+        occasion.strip()
+        if occasion and occasion.strip()
+        else detect_label(prompt, OCCASIONS, "everyday fashion")
+    )
+
+    selected_style = detect_label(
+        prompt,
+        STYLES,
+        "contemporary",
+    )
+
+    preferred_color = detect_preferred_color(prompt)
+
+    ranked_palettes = []
+
+    for palette in COLOR_PALETTES:
+
+        score = calculate_palette_score(
+            palette,
+            prompt,
+            selected_garment,
+            selected_season,
+            selected_occasion,
+            selected_style,
+        )
+
+        ranked_palettes.append({
+            "palette": palette,
+            "score": score,
+        })
+
+    def ranking_key(item: dict) -> tuple[int, int]:
+
+        seed = (
+            f"{prompt}|{selected_garment}|"
+            f"{selected_season}|{selected_occasion}|"
+            f"{item['palette']['id']}"
+        )
+
+        digest = hashlib.sha256(seed.encode("utf-8")).digest()
+
+        tie_breaker = int.from_bytes(digest[:4], "big")
+
+        return (-item["score"], tie_breaker)
+
+    ranked_palettes.sort(key=ranking_key)
+
+    candidate_palettes = ranked_palettes[:6]
+
+    if candidate_palettes:
+
+        offset = max(0, variation) % len(candidate_palettes)
+
+        candidate_palettes = (
+            candidate_palettes[offset:]
+            + candidate_palettes[:offset]
+        )
+
+    selected_palettes = candidate_palettes[:3]
+
+    recommendations = []
+
+    for item in selected_palettes:
+
+        palette = item["palette"]
+
+        colors = include_preferred_color(
+            palette["colors"],
+            preferred_color,
+        )
+
+        recommendations.append({
+            "id": palette["id"],
+            "name": palette["name"],
+            "description": palette["description"],
+            "colors": colors,
+            "recommended_color": colors[0],
+            "tags": palette["tags"],
+        })
+
+    return {
+        "garment": selected_garment,
+        "season": selected_season,
+        "occasion": selected_occasion,
+        "style": selected_style,
+        "preferred_color": preferred_color,
+        "variation": variation,
+        "total_palettes": len(recommendations),
+        "palettes": recommendations,
+    }
+

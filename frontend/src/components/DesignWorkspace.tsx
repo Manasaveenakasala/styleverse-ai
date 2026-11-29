@@ -1,3 +1,4 @@
+import ColorPalettePanel from './ColorPalettePanel'
 
 import { useEffect, useRef, useState } from 'react'
 
@@ -903,6 +904,18 @@ export default function DesignWorkspace({
             No paid API required.
           </p>
         </div>
+
+        <ColorPalettePanel
+          key={`${garment}-${description}-${editingDesignId}-${selectionVersion}`}
+          garment={garment}
+          description={description}
+          color={color}
+          disabled={isBusy}
+          onColorSelect={(nextColor) => {
+            setColor(nextColor)
+            clearFeedback()
+          }}
+        />
 
         {/* ==================================
             ACTION BUTTONS

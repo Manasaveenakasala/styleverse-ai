@@ -878,3 +878,92 @@ def suggest_ai_design(request: AIDesignRequest):
         message="Fashion suggestion generated successfully",
         design=suggestion,
     )
+
+
+# ==========================================
+# SPRINT 10 - TASK 1
+# AI COLOR PALETTE RECOMMENDATIONS
+# ==========================================
+
+from fashion_suggestions import generate_color_palettes
+
+
+class ColorPaletteRequest(BaseModel):
+    description: str = Field(
+        min_length=1,
+        max_length=1000,
+    )
+
+    garment: Literal[
+        "Dress",
+        "Jacket",
+        "Shirt",
+        "Skirt",
+        "Pants",
+    ] | None = None
+
+    season: Literal[
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter",
+        "All Seasons",
+    ] | None = None
+
+    occasion: str | None = Field(
+        default=None,
+        max_length=100,
+    )
+
+    variation: int = Field(
+        default=0,
+        ge=0,
+        le=100000,
+    )
+
+
+class ColorPalette(BaseModel):
+    id: str
+    name: str
+    description: str
+    colors: list[str]
+    recommended_color: str
+    tags: list[str]
+
+
+class ColorPaletteResponse(BaseModel):
+    garment: str
+    season: str
+    occasion: str
+    style: str
+    preferred_color: str | None = None
+    variation: int
+    total_palettes: int
+    palettes: list[ColorPalette]
+
+
+@app.post(
+    "/ai/color-palettes",
+    response_model=ColorPaletteResponse,
+)
+def suggest_color_palettes(
+    request: ColorPaletteRequest,
+):
+    description = request.description.strip()
+
+    if not description:
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a design description.",
+        )
+
+    result = generate_color_palettes(
+        user_description=description,
+        garment=request.garment,
+        season=request.season,
+        occasion=request.occasion,
+        variation=request.variation,
+    )
+
+    return ColorPaletteResponse(**result)
+

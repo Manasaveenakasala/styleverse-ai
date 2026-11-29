@@ -413,3 +413,96 @@ export async function generateDesignSuggestion(
 
   return response.json() as Promise<AIDesignResponse>
 }
+
+// ==========================================
+// AI COLOR PALETTE RECOMMENDATIONS
+// SPRINT 10 - TASK 1
+// ==========================================
+
+export type PaletteGarment =
+  | 'Dress'
+  | 'Jacket'
+  | 'Shirt'
+  | 'Skirt'
+  | 'Pants'
+
+export type PaletteSeason =
+  | 'Spring'
+  | 'Summer'
+  | 'Autumn'
+  | 'Winter'
+  | 'All Seasons'
+
+export type ColorPaletteRequest = {
+  description: string
+  garment?: PaletteGarment
+  season?: PaletteSeason
+  occasion?: string
+  variation?: number
+}
+
+export type ColorPalette = {
+  id: string
+  name: string
+  description: string
+  colors: string[]
+  recommended_color: string
+  tags: string[]
+}
+
+export type ColorPaletteResponse = {
+  garment: string
+  season: string
+  occasion: string
+  style: string
+  preferred_color: string | null
+  variation: number
+  total_palettes: number
+  palettes: ColorPalette[]
+}
+
+// ==========================================
+// GENERATE COLOR PALETTES
+// POST /ai/color-palettes
+// ==========================================
+
+export async function generateColorPalettes(
+  request: ColorPaletteRequest
+): Promise<ColorPaletteResponse> {
+  const description = request.description.trim()
+
+  if (!description) {
+    throw new Error(
+      'Please enter a design description.'
+    )
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/ai/color-palettes`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        description,
+        garment: request.garment,
+        season: request.season,
+        occasion: request.occasion,
+        variation: request.variation ?? 0,
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      await getApiErrorMessage(
+        response,
+        'Failed to generate color palettes'
+      )
+    )
+  }
+
+  return response.json() as Promise<ColorPaletteResponse>
+}
+

@@ -66,3 +66,4 @@ npm run lint
 - Generates fashion color palette suggestions.
 - Provides color recommendations based on user prompts.
 - Displays generated palettes in the design workspace.
+- 

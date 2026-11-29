@@ -60,3 +60,9 @@ npm run lint
 - AI-assisted fashion design generation
 - More realistic garment models
 - Design saving and exporting
+
+### AI Color Palette Generator
+
+- Generates fashion color palette suggestions.
+- Provides color recommendations based on user prompts.
+- Displays generated palettes in the design workspace.

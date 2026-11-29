@@ -15,6 +15,11 @@ import {
 
 import { exportDesignPDF } from "../utils/exportDesignPDF";
 
+import GarmentViewer, {
+  type GarmentType,
+  type FabricType,
+} from "./GarmentViewer";
+
 type SavedDesignsProps = {
   refreshKey: number;
   onLoadDesign: (design: SavedDesign) => void;
@@ -50,6 +55,21 @@ const VERSION_FIELDS: {
   { key: "description", label: "Description" },
 ];
 
+const SUPPORTED_GARMENTS: GarmentType[] = [
+  "Dress",
+  "Jacket",
+  "Shirt",
+  "Skirt",
+  "Pants",
+];
+
+const SUPPORTED_FABRICS: FabricType[] = [
+  "Cotton",
+  "Silk",
+  "Denim",
+  "Leather",
+];
+
 function getErrorMessage(
   error: unknown,
   fallback: string
@@ -73,6 +93,7 @@ async function copyDesignText(text: string) {
   textarea.value = text;
   textarea.style.position = "fixed";
   textarea.style.opacity = "0";
+
   document.body.appendChild(textarea);
 
   try {
@@ -87,6 +108,10 @@ async function copyDesignText(text: string) {
   }
 }
 
+// ==========================================
+// MAIN COMPONENT
+// ==========================================
+
 export default function SavedDesigns({
   refreshKey,
   onLoadDesign,
@@ -95,7 +120,9 @@ export default function SavedDesigns({
   // SAVED DESIGNS STATE
   // ==========================================
 
-  const [designs, setDesigns] = useState<SavedDesign[]>([]);
+  const [designs, setDesigns] =
+    useState<SavedDesign[]>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [retryKey, setRetryKey] = useState(0);
   const [loadError, setLoadError] = useState("");
@@ -146,7 +173,6 @@ export default function SavedDesigns({
 
   // ==========================================
   // VERSION COMPARISON STATE
-  // Sprint 9 - Task 3
   // ==========================================
 
   const [showComparison, setShowComparison] =
@@ -587,6 +613,7 @@ export default function SavedDesigns({
       const link = document.createElement("a");
 
       link.href = url;
+
       link.download =
         `styleverse-${design.garment.toLowerCase()}-${design.id}.json`;
 
@@ -686,6 +713,7 @@ export default function SavedDesigns({
 
     try {
       await copyDesignText(shareText);
+
       setShareDesign(null);
 
       showSuccess("Design details copied.");
@@ -755,6 +783,118 @@ export default function SavedDesigns({
     setSearchQuery("");
     setGarmentFilter("all");
     setSortOption("newest");
+  }
+
+  // ==========================================
+  // 3D VERSION PREVIEW
+  // Sprint 9 - Task 4
+  // ==========================================
+
+  function render3DVersionPreview(
+    version: DesignVersion,
+    index: number
+  ) {
+    const supportedGarment =
+      SUPPORTED_GARMENTS.includes(
+        version.garment as GarmentType
+      );
+
+    const supportedFabric =
+      SUPPORTED_FABRICS.includes(
+        version.fabric as FabricType
+      );
+
+    return (
+      <div
+        key={`${index}-${version.id}`}
+        className="version-3d-preview"
+        style={{
+          border: "1px solid #d8b4fe",
+          borderRadius: "12px",
+          padding: "12px",
+          minWidth: 0,
+          overflow: "hidden",
+        }}
+      >
+        <h4
+          style={{
+            textAlign: "center",
+            marginTop: 0,
+            marginBottom: "12px",
+          }}
+        >
+          Version {version.version_number}
+        </h4>
+
+        {supportedGarment && supportedFabric ? (
+          <GarmentViewer
+            garment={version.garment as GarmentType}
+            color={version.color}
+            fabric={version.fabric as FabricType}
+            size={version.size ?? "M"}
+            sleeveLength={
+              version.sleeve_length ?? "Short"
+            }
+            fit={version.fit ?? "Regular"}
+            pattern={version.pattern ?? "Solid"}
+            comparisonMode={true}
+          />
+        ) : (
+          <div
+            role="status"
+            style={{
+              padding: "20px",
+              border: "1px solid #ddd",
+              borderRadius: "8px",
+              textAlign: "center",
+            }}
+          >
+            3D preview is unavailable for this
+            garment or fabric type.
+
+            <p>
+              {version.garment} - {version.fabric}
+            </p>
+          </div>
+        )}
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "8px",
+            marginTop: "12px",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              width: "22px",
+              height: "22px",
+              backgroundColor: version.color,
+              border: "1px solid #ccc",
+              borderRadius: "5px",
+            }}
+          />
+
+          <strong>
+            {version.color.toUpperCase()}
+          </strong>
+        </div>
+
+        <p
+          style={{
+            fontSize: "12px",
+            textAlign: "center",
+            marginTop: "12px",
+            overflowWrap: "anywhere",
+          }}
+        >
+          Saved: {version.created_at}
+        </p>
+      </div>
+    );
   }
 
   // ==========================================
@@ -910,6 +1050,44 @@ export default function SavedDesigns({
         >
           ⇄ Swap Versions
         </button>
+
+        {/* SIDE-BY-SIDE 3D GARMENT COMPARISON */}
+
+        <div
+          className="version-3d-comparison"
+          style={{
+            marginBottom: "20px",
+            minWidth: 0,
+          }}
+        >
+          <h4 style={{ marginBottom: "8px" }}>
+            Interactive 3D Comparison
+          </h4>
+
+          <p
+            style={{
+              fontSize: "13px",
+              marginBottom: "16px",
+            }}
+          >
+            Explore both garment versions using
+            independent rotation, zoom, and camera
+            controls.
+          </p>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: "16px",
+              alignItems: "start",
+            }}
+          >
+            {render3DVersionPreview(firstVersion, 0)}
+            {render3DVersionPreview(secondVersion, 1)}
+          </div>
+        </div>
 
         {/* SIDE-BY-SIDE COLOR PREVIEWS */}
 
@@ -1244,7 +1422,9 @@ export default function SavedDesigns({
         </p>
 
         {historyLoading && (
-          <p role="status">Loading version history...</p>
+          <p role="status">
+            Loading version history...
+          </p>
         )}
 
         {historyError && (
@@ -1617,6 +1797,17 @@ export default function SavedDesigns({
                 <article
                   key={design.id}
                   className="saved-design-card"
+                  style={
+                    historyDesignId === design.id &&
+                    showComparison
+                      ? {
+                          gridColumn: "1 / -1",
+                          width: "100%",
+                          boxSizing: "border-box",
+                          minWidth: 0,
+                        }
+                      : undefined
+                  }
                 >
                   <div
                     className="saved-design-color"

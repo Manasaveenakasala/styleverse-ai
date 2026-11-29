@@ -17,10 +17,26 @@ import {
 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
-type GarmentType = 'Dress' | 'Jacket' | 'Shirt' | 'Skirt' | 'Pants'
-type FabricType = 'Cotton' | 'Silk' | 'Denim' | 'Leather'
+export type GarmentType =
+  | 'Dress'
+  | 'Jacket'
+  | 'Shirt'
+  | 'Skirt'
+  | 'Pants'
 
-export type GarmentSize = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL'
+export type FabricType =
+  | 'Cotton'
+  | 'Silk'
+  | 'Denim'
+  | 'Leather'
+
+export type GarmentSize =
+  | 'XS'
+  | 'S'
+  | 'M'
+  | 'L'
+  | 'XL'
+  | 'XXL'
 
 export type SleeveLength =
   | 'Sleeveless'
@@ -52,6 +68,7 @@ type GarmentViewerProps = {
   fit?: GarmentFit
   pattern?: FabricPattern
   onPatternChange?: (pattern: FabricPattern) => void
+  comparisonMode?: boolean
 }
 
 type ModelProps = {
@@ -60,7 +77,8 @@ type ModelProps = {
   sleeveLength: SleeveLength
 }
 
-const PatternContext = createContext<FabricPattern>('Solid')
+const PatternContext =
+  createContext<FabricPattern>('Solid')
 
 const PATTERNS: FabricPattern[] = [
   'Solid',
@@ -139,6 +157,7 @@ function createFabricTexture(
   ctx.fillRect(0, 0, w, h)
 
   // Base fabric texture
+
   switch (fabric) {
     case 'Cotton': {
       ctx.strokeStyle = 'rgba(90,90,90,0.22)'
@@ -265,6 +284,7 @@ function createFabricTexture(
   }
 
   // Overlay selected pattern
+
   if (pattern !== 'Solid') {
     ctx.save()
 
@@ -276,6 +296,7 @@ function createFabricTexture(
         for (let x = 0; x < w; x += 48) {
           ctx.fillRect(x, 0, 11, h)
         }
+
         break
       }
 
@@ -304,6 +325,7 @@ function createFabricTexture(
               0,
               Math.PI * 2
             )
+
             ctx.fill()
           }
         }
@@ -322,6 +344,7 @@ function createFabricTexture(
                 (petal * Math.PI * 2) / 5
 
               ctx.beginPath()
+
               ctx.ellipse(
                 cx + Math.cos(angle) * 10,
                 y + Math.sin(angle) * 10,
@@ -331,15 +354,20 @@ function createFabricTexture(
                 0,
                 Math.PI * 2
               )
+
               ctx.fill()
             }
 
             ctx.beginPath()
             ctx.arc(cx, y, 4, 0, Math.PI * 2)
-            ctx.fillStyle = 'rgba(255,255,255,0.85)'
+
+            ctx.fillStyle =
+              'rgba(255,255,255,0.85)'
+
             ctx.fill()
 
-            ctx.fillStyle = 'rgba(35,35,35,0.62)'
+            ctx.fillStyle =
+              'rgba(35,35,35,0.62)'
           }
         }
 
@@ -434,12 +462,19 @@ function Sleeves({
             args={[0.28, length, 6, 12]}
           />
 
-          <Fabric color={color} fabric={fabric} />
+          <Fabric
+            color={color}
+            fabric={fabric}
+          />
         </mesh>
       ))}
     </group>
   )
 }
+
+// ==========================================
+// SHIRT MODEL
+// ==========================================
 
 function Shirt(props: ModelProps) {
   return (
@@ -448,6 +483,7 @@ function Shirt(props: ModelProps) {
         <capsuleGeometry
           args={[0.72, 1.1, 8, 24]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -459,6 +495,10 @@ function Shirt(props: ModelProps) {
   )
 }
 
+// ==========================================
+// DRESS MODEL
+// ==========================================
+
 function Dress(props: ModelProps) {
   return (
     <group>
@@ -466,6 +506,7 @@ function Dress(props: ModelProps) {
         <cylinderGeometry
           args={[0.45, 0.65, 1.1, 32]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -476,6 +517,7 @@ function Dress(props: ModelProps) {
         <cylinderGeometry
           args={[0.55, 1.3, 1.7, 32]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -489,6 +531,10 @@ function Dress(props: ModelProps) {
   )
 }
 
+// ==========================================
+// JACKET MODEL
+// ==========================================
+
 function Jacket(props: ModelProps) {
   return (
     <group>
@@ -498,6 +544,7 @@ function Jacket(props: ModelProps) {
         <boxGeometry
           args={[0.06, 1.8, 0.05]}
         />
+
         <meshStandardMaterial
           color="#ffffff"
           metalness={0.4}
@@ -509,6 +556,7 @@ function Jacket(props: ModelProps) {
         <boxGeometry
           args={[0.7, 0.15, 0.12]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -518,12 +566,17 @@ function Jacket(props: ModelProps) {
   )
 }
 
+// ==========================================
+// SKIRT MODEL
+// ==========================================
+
 function Skirt(props: ModelProps) {
   return (
     <mesh position={[0, -0.3, 0]}>
       <cylinderGeometry
         args={[0.55, 1.3, 1.8, 32]}
       />
+
       <Fabric
         color={props.color}
         fabric={props.fabric}
@@ -532,6 +585,10 @@ function Skirt(props: ModelProps) {
   )
 }
 
+// ==========================================
+// PANTS MODEL
+// ==========================================
+
 function Pants(props: ModelProps) {
   return (
     <group>
@@ -539,6 +596,7 @@ function Pants(props: ModelProps) {
         <capsuleGeometry
           args={[0.6, 0.35, 6, 16]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -549,6 +607,7 @@ function Pants(props: ModelProps) {
         <cylinderGeometry
           args={[0.33, 0.22, 2, 16]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -559,6 +618,7 @@ function Pants(props: ModelProps) {
         <cylinderGeometry
           args={[0.33, 0.22, 2, 16]}
         />
+
         <Fabric
           color={props.color}
           fabric={props.fabric}
@@ -567,6 +627,10 @@ function Pants(props: ModelProps) {
     </group>
   )
 }
+
+// ==========================================
+// GARMENT MODEL SELECTOR
+// ==========================================
 
 function GarmentModel({
   garment,
@@ -644,7 +708,8 @@ function CameraControls({
 }
 
 // ==========================================
-// MAIN VIEWER
+// MAIN GARMENT VIEWER
+// Sprint 9 - Task 4: 3D Version Comparison
 // ==========================================
 
 export default function GarmentViewer({
@@ -656,13 +721,16 @@ export default function GarmentViewer({
   fit = 'Regular',
   pattern: controlledPattern,
   onPatternChange,
+  comparisonMode = false,
 }: GarmentViewerProps) {
   const [internalPattern, setInternalPattern] =
     useState<FabricPattern>('Solid')
 
-  const pattern = controlledPattern ?? internalPattern
+  const pattern =
+    controlledPattern ?? internalPattern
 
-  const [autoRotate, setAutoRotate] = useState(false)
+  const [autoRotate, setAutoRotate] =
+    useState(false)
 
   const [cameraView, setCameraView] =
     useState<CameraView>('Front')
@@ -673,18 +741,30 @@ export default function GarmentViewer({
   const [downloadError, setDownloadError] =
     useState('')
 
-  const viewerRef = useRef<HTMLDivElement>(null)
+  const viewerRef =
+    useRef<HTMLDivElement>(null)
 
   const controlsRef =
     useRef<OrbitControlsImpl | null>(null)
 
+  // ==========================================
+  // PATTERN CHANGE
+  // Disabled for historical version previews
+  // ==========================================
+
   function handlePatternChange(next: FabricPattern) {
+    if (comparisonMode) return
+
     if (controlledPattern === undefined) {
       setInternalPattern(next)
     }
 
     onPatternChange?.(next)
   }
+
+  // ==========================================
+  // CAMERA VIEW
+  // ==========================================
 
   function moveCameraToView(view: CameraView) {
     const controls = controlsRef.current
@@ -734,6 +814,10 @@ export default function GarmentViewer({
     setCameraDistance(distance)
   }
 
+  // ==========================================
+  // ZOOM CONTROLS
+  // ==========================================
+
   function changeZoom(amount: number) {
     const controls = controlsRef.current
 
@@ -763,6 +847,10 @@ export default function GarmentViewer({
     setCameraDistance(nextDistance)
   }
 
+  // ==========================================
+  // RESET CAMERA
+  // ==========================================
+
   function handleResetCamera() {
     const controls = controlsRef.current
 
@@ -777,6 +865,7 @@ export default function GarmentViewer({
     controls.enableDamping = false
 
     controls.target.set(0, 0, 0)
+
     controls.object.position.set(
       0,
       0,
@@ -793,6 +882,10 @@ export default function GarmentViewer({
     setCameraDistance(CAMERA_DISTANCE)
   }
 
+  // ==========================================
+  // DOWNLOAD PNG
+  // ==========================================
+
   function handleDownloadPNG() {
     setDownloadError('')
 
@@ -804,8 +897,11 @@ export default function GarmentViewer({
         throw new Error('3D canvas not found.')
       }
 
-      const imageUrl = canvas.toDataURL('image/png')
-      const link = document.createElement('a')
+      const imageUrl =
+        canvas.toDataURL('image/png')
+
+      const link =
+        document.createElement('a')
 
       link.href = imageUrl
 
@@ -830,20 +926,75 @@ export default function GarmentViewer({
     }
   }
 
+  // ==========================================
+  // GARMENT SIZE AND FIT
+  // ==========================================
+
   const sizeScale = sizeScales[size]
   const widthScale = fitScales[fit]
 
+  // ==========================================
+  // MAIN RENDER
+  // ==========================================
+
   return (
-    <div className="garment-viewer-container">
+    <div
+      className={`garment-viewer-container ${
+        comparisonMode
+          ? 'garment-viewer-comparison'
+          : ''
+      }`}
+      style={
+        comparisonMode
+          ? {
+              width: '100%',
+              minWidth: 0,
+            }
+          : undefined
+      }
+    >
+      {/* READ-ONLY COMPARISON LABEL */}
+
+      {comparisonMode && (
+        <div
+          style={{
+            marginBottom: '10px',
+            padding: '8px 12px',
+            border: '1px solid #d8b4fe',
+            borderRadius: '8px',
+            fontSize: '12px',
+            fontWeight: 600,
+            textAlign: 'center',
+          }}
+        >
+          3D Version Preview
+        </div>
+      )}
+
+      {/* 3D CANVAS */}
+
       <div
         className="garment-viewer"
         ref={viewerRef}
+        style={
+          comparisonMode
+            ? {
+                width: '100%',
+                height: '260px',
+                minHeight: '260px',
+                minWidth: 0,
+                overflow: 'hidden',
+                borderRadius: '10px',
+              }
+            : undefined
+        }
       >
         <Canvas
           camera={{
             position: [0, 0, CAMERA_DISTANCE],
             fov: 45,
           }}
+          dpr={comparisonMode ? [1, 1.5] : [1, 2]}
           gl={{
             preserveDrawingBuffer: true,
             antialias: true,
@@ -897,51 +1048,54 @@ export default function GarmentViewer({
       </div>
 
       {/* FABRIC PATTERN SELECTOR */}
+      {/* Hidden in read-only comparison mode */}
 
-      <div
-        className="fabric-pattern-selector"
-        style={{ marginTop: '16px' }}
-      >
-        <h3
-          style={{
-            fontSize: '16px',
-            marginBottom: '10px',
-          }}
-        >
-          Fabric Pattern
-        </h3>
-
+      {!comparisonMode && (
         <div
-          role="group"
-          aria-label="Fabric patterns"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
+          className="fabric-pattern-selector"
+          style={{ marginTop: '16px' }}
         >
-          {PATTERNS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() =>
-                handlePatternChange(option)
-              }
-              aria-pressed={pattern === option}
-              className={`camera-view-button ${
-                pattern === option ? 'active' : ''
-              }`}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-              }}
-            >
-              {option}
-            </button>
-          ))}
+          <h3
+            style={{
+              fontSize: '16px',
+              marginBottom: '10px',
+            }}
+          >
+            Fabric Pattern
+          </h3>
+
+          <div
+            role="group"
+            aria-label="Fabric patterns"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            {PATTERNS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() =>
+                  handlePatternChange(option)
+                }
+                aria-pressed={pattern === option}
+                className={`camera-view-button ${
+                  pattern === option ? 'active' : ''
+                }`}
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                }}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* CAMERA VIEW BUTTONS */}
 
@@ -949,6 +1103,17 @@ export default function GarmentViewer({
         className="camera-view-grid"
         role="group"
         aria-label="3D camera views"
+        style={
+          comparisonMode
+            ? {
+                display: 'grid',
+                gridTemplateColumns:
+                  'repeat(2, minmax(0, 1fr))',
+                gap: '6px',
+                marginTop: '10px',
+              }
+            : undefined
+        }
       >
         {(
           [
@@ -967,23 +1132,54 @@ export default function GarmentViewer({
             onClick={() =>
               moveCameraToView(view)
             }
-            aria-pressed={
-              cameraView === view
+            aria-pressed={cameraView === view}
+            style={
+              comparisonMode
+                ? {
+                    fontSize: '12px',
+                    padding: '8px 4px',
+                    minWidth: 0,
+                  }
+                : undefined
             }
           >
-            {view} View
+            {comparisonMode
+              ? view
+              : `${view} View`}
           </button>
         ))}
       </div>
 
       {/* ZOOM AND RESET */}
 
-      <div className="viewer-camera-controls">
+      <div
+        className="viewer-camera-controls"
+        style={
+          comparisonMode
+            ? {
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '6px',
+                marginTop: '10px',
+              }
+            : undefined
+        }
+      >
         <button
           type="button"
           className="viewer-control-button"
           onClick={() =>
             changeZoom(-ZOOM_STEP)
+          }
+          disabled={cameraDistance <= MIN_DISTANCE}
+          style={
+            comparisonMode
+              ? {
+                  fontSize: '12px',
+                  padding: '8px',
+                  flex: '1 1 auto',
+                }
+              : undefined
           }
         >
           + Zoom In
@@ -995,6 +1191,16 @@ export default function GarmentViewer({
           onClick={() =>
             changeZoom(ZOOM_STEP)
           }
+          disabled={cameraDistance >= MAX_DISTANCE}
+          style={
+            comparisonMode
+              ? {
+                  fontSize: '12px',
+                  padding: '8px',
+                  flex: '1 1 auto',
+                }
+              : undefined
+          }
         >
           − Zoom Out
         </button>
@@ -1003,14 +1209,37 @@ export default function GarmentViewer({
           type="button"
           className="viewer-control-button"
           onClick={handleResetCamera}
+          style={
+            comparisonMode
+              ? {
+                  fontSize: '12px',
+                  padding: '8px',
+                  flex: '1 1 auto',
+                }
+              : undefined
+          }
         >
-          ↺ Reset Camera
+          {comparisonMode
+            ? '↺ Reset'
+            : '↺ Reset Camera'}
         </button>
       </div>
 
       {/* ROTATION AND DOWNLOAD */}
 
-      <div className="garment-viewer-actions">
+      <div
+        className="garment-viewer-actions"
+        style={
+          comparisonMode
+            ? {
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                marginTop: '10px',
+              }
+            : undefined
+        }
+      >
         <button
           type="button"
           className="rotation-button"
@@ -1020,6 +1249,14 @@ export default function GarmentViewer({
             )
           }
           aria-pressed={autoRotate}
+          style={
+            comparisonMode
+              ? {
+                  width: '100%',
+                  fontSize: '12px',
+                }
+              : undefined
+          }
         >
           {autoRotate
             ? '⏸ Stop Rotation'
@@ -1030,15 +1267,41 @@ export default function GarmentViewer({
           type="button"
           className="download-button"
           onClick={handleDownloadPNG}
+          style={
+            comparisonMode
+              ? {
+                  width: '100%',
+                  fontSize: '12px',
+                }
+              : undefined
+          }
         >
-          📸 Download 3D Preview (PNG)
+          {comparisonMode
+            ? '📸 Download PNG'
+            : '📸 Download 3D Preview (PNG)'}
         </button>
       </div>
 
-      <p className="viewer-help-text">
-        Select a pattern • Drag to rotate •
-        Scroll to zoom
+      {/* VIEWER HELP TEXT */}
+
+      <p
+        className="viewer-help-text"
+        style={
+          comparisonMode
+            ? {
+                fontSize: '11px',
+                textAlign: 'center',
+                marginTop: '10px',
+              }
+            : undefined
+        }
+      >
+        {comparisonMode
+          ? 'Drag to rotate • Scroll to zoom'
+          : 'Select a pattern • Drag to rotate • Scroll to zoom'}
       </p>
+
+      {/* DOWNLOAD ERROR */}
 
       {downloadError && (
         <p
@@ -1049,32 +1312,98 @@ export default function GarmentViewer({
         </p>
       )}
 
-      <div className="viewer-distance-indicator">
-        <span>
-          View: <strong>{cameraView}</strong>
-        </span>
-        {' • '}
-        <span>
-          Fabric: <strong>{fabric}</strong>
-        </span>
-        {' • '}
-        <span>
-          Pattern: <strong>{pattern}</strong>
-        </span>
-        {' • '}
-        <span>
-          Size: <strong>{size}</strong>
-        </span>
-        {' • '}
-        <span>
-          Fit: <strong>{fit}</strong>
-        </span>
-        {' • '}
-        <span>
-          Camera distance:{' '}
-          {cameraDistance.toFixed(1)}
-        </span>
-      </div>
+      {/* GARMENT DETAILS */}
+
+      {comparisonMode ? (
+        <div
+          className="comparison-garment-details"
+          style={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(2, minmax(0, 1fr))',
+            gap: '8px',
+            padding: '10px',
+            marginTop: '10px',
+            border: '1px solid #ddd',
+            borderRadius: '8px',
+            fontSize: '12px',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          <span>
+            Garment: <strong>{garment}</strong>
+          </span>
+
+          <span>
+            Fabric: <strong>{fabric}</strong>
+          </span>
+
+          <span>
+            Pattern: <strong>{pattern}</strong>
+          </span>
+
+          <span>
+            Size: <strong>{size}</strong>
+          </span>
+
+          <span>
+            Fit: <strong>{fit}</strong>
+          </span>
+
+          <span>
+            View: <strong>{cameraView}</strong>
+          </span>
+
+          {['Dress', 'Shirt', 'Jacket'].includes(
+            garment
+          ) && (
+            <span>
+              Sleeves: <strong>{sleeveLength}</strong>
+            </span>
+          )}
+
+          <span>
+            Distance: {cameraDistance.toFixed(1)}
+          </span>
+        </div>
+      ) : (
+        <div className="viewer-distance-indicator">
+          <span>
+            View: <strong>{cameraView}</strong>
+          </span>
+
+          {' • '}
+
+          <span>
+            Fabric: <strong>{fabric}</strong>
+          </span>
+
+          {' • '}
+
+          <span>
+            Pattern: <strong>{pattern}</strong>
+          </span>
+
+          {' • '}
+
+          <span>
+            Size: <strong>{size}</strong>
+          </span>
+
+          {' • '}
+
+          <span>
+            Fit: <strong>{fit}</strong>
+          </span>
+
+          {' • '}
+
+          <span>
+            Camera distance:{' '}
+            {cameraDistance.toFixed(1)}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

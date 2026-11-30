@@ -2,10 +2,12 @@ import { useState } from 'react'
 import {
   generateCompleteDesign,
   type CompleteDesignResponse,
+  type CompleteDesignRecommendation,
 } from '../services/api'
 
 type CompleteDesignGeneratorPanelProps = {
   disabled?: boolean
+  onApply: (design: CompleteDesignRecommendation) => void
 }
 
 const EXAMPLE_PROMPTS = [
@@ -38,6 +40,7 @@ const EXAMPLE_PROMPTS = [
 
 export default function CompleteDesignGeneratorPanel({
   disabled = false,
+  onApply,
 }: CompleteDesignGeneratorPanelProps) {
   const [prompt, setPrompt] = useState('')
   const [result, setResult] =
@@ -387,17 +390,18 @@ export default function CompleteDesignGeneratorPanel({
                   className="suggestion-button"
                   disabled={isDisabled}
                   aria-pressed={isSelected}
-                  onClick={() =>
+                  onClick={() => {
+                    onApply(design)
                     setSelectedId(design.id)
-                  }
+                  }}
                   style={{
                     width: '100%',
                     marginTop: '12px',
                   }}
                 >
                   {isSelected
-                    ? '✓ Design Selected'
-                    : 'Select This Design'}
+                    ? '✓ Applied to 3D Studio'
+                    : '✨ Apply to 3D Studio'}
                 </button>
               </div>
             )
@@ -405,7 +409,7 @@ export default function CompleteDesignGeneratorPanel({
 
           {selectedDesign && (
             <p className="suggestion-hint">
-              Selected design: {selectedDesign.name}
+              Last applied design: {selectedDesign.name}
             </p>
           )}
 

@@ -952,6 +952,17 @@ export default function DesignWorkspace({
         <CompleteDesignGeneratorPanel
           key={`${editingDesignId}-${selectionVersion}`}
           disabled={isBusy}
+          onApply={(generatedDesign) => {
+            setGarment(generatedDesign.garment)
+            setColor(generatedDesign.color)
+            setFabric(generatedDesign.fabric)
+            setPattern(generatedDesign.pattern)
+            setSize(generatedDesign.size)
+            setFit(generatedDesign.fit)
+            setSleeveLength(generatedDesign.sleeve_length)
+            setDescription(generatedDesign.description)
+            clearFeedback()
+          }}
         />
 
         {/* ==================================

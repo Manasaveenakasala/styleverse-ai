@@ -1,3 +1,4 @@
+import CompleteDesignGeneratorPanel from './CompleteDesignGeneratorPanel'
 import OccasionStylistPanel from './OccasionStylistPanel'
 import FabricRecommendationPanel from './FabricRecommendationPanel'
 import ColorPalettePanel from './ColorPalettePanel'
@@ -946,6 +947,11 @@ export default function DesignWorkspace({
             setDescription(recommendation.description)
             clearFeedback()
           }}
+        />
+
+        <CompleteDesignGeneratorPanel
+          key={`${editingDesignId}-${selectionVersion}`}
+          disabled={isBusy}
         />
 
         {/* ==================================

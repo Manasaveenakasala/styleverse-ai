@@ -1178,3 +1178,134 @@ def suggest_occasion_recommendations(
 
     return OccasionRecommendationResponse(**result)
 
+
+
+# ==========================================
+# SPRINT 10 - TASK 4
+# COMPLETE AI DESIGN GENERATION
+# ==========================================
+
+from fashion_suggestions import generate_complete_design
+
+
+class CompleteDesignRequest(BaseModel):
+
+    description: str = Field(
+        min_length=1,
+        max_length=1000,
+    )
+
+    variation: int = Field(
+        default=0,
+        ge=0,
+        le=100000,
+    )
+
+
+class DetectedDesignPreferences(BaseModel):
+
+    garment: str | None = None
+    color: str | None = None
+    fabric: str | None = None
+    pattern: str | None = None
+    size: str | None = None
+    fit: str | None = None
+    sleeve_length: str | None = None
+
+
+class CompleteDesignRecommendation(BaseModel):
+
+    id: str
+    name: str
+
+    garment: Literal[
+        "Dress",
+        "Jacket",
+        "Shirt",
+        "Skirt",
+        "Pants",
+    ]
+
+    color: str
+
+    fabric: Literal[
+        "Cotton",
+        "Silk",
+        "Denim",
+        "Leather",
+    ]
+
+    pattern: Literal[
+        "Solid",
+        "Stripes",
+        "Floral",
+        "Plaid",
+        "Polka Dots",
+    ]
+
+    size: Literal[
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+    ]
+
+    fit: Literal[
+        "Slim",
+        "Regular",
+        "Relaxed",
+        "Oversized",
+    ]
+
+    sleeve_length: Literal[
+        "Sleeveless",
+        "Short",
+        "Three-Quarter",
+        "Long",
+    ]
+
+    description: str
+    styling_tip: str
+    care_instructions: str
+
+
+class CompleteDesignResponse(BaseModel):
+
+    prompt: str
+    occasion: str
+    season: str
+    style: str
+    variation: int
+
+    detected_preferences: DetectedDesignPreferences
+
+    total_designs: int
+
+    designs: list[CompleteDesignRecommendation]
+
+
+@app.post(
+    "/ai/complete-design",
+    response_model=CompleteDesignResponse,
+)
+def suggest_complete_design(
+    request: CompleteDesignRequest,
+):
+
+    description = request.description.strip()
+
+    if not description:
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a design description.",
+        )
+
+    result = generate_complete_design(
+        user_description=description,
+        variation=request.variation,
+    )
+
+    return CompleteDesignResponse(**result)
+

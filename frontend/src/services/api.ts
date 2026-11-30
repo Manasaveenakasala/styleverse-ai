@@ -672,3 +672,88 @@ export async function generateOccasionRecommendations(
   return response.json() as Promise<OccasionRecommendationResponse>
 }
 
+
+
+// ==========================================
+// SPRINT 10 - TASK 4
+// COMPLETE AI DESIGN GENERATION
+// ==========================================
+
+export type CompleteDesignRequest = {
+  description: string
+  variation?: number
+}
+
+export type DetectedDesignPreferences = {
+  garment: string | null
+  color: string | null
+  fabric: string | null
+  pattern: string | null
+  size: string | null
+  fit: string | null
+  sleeve_length: string | null
+}
+
+export type CompleteDesignRecommendation = {
+  id: string
+  name: string
+  garment: PaletteGarment
+  color: string
+  fabric: RecommendedFabric
+  pattern: FabricPattern
+  size: GarmentSize
+  fit: GarmentFit
+  sleeve_length: SleeveLength
+  description: string
+  styling_tip: string
+  care_instructions: string
+}
+
+export type CompleteDesignResponse = {
+  prompt: string
+  occasion: string
+  season: string
+  style: string
+  variation: number
+  detected_preferences: DetectedDesignPreferences
+  total_designs: number
+  designs: CompleteDesignRecommendation[]
+}
+
+export async function generateCompleteDesign(
+  request: CompleteDesignRequest
+): Promise<CompleteDesignResponse> {
+  const description = request.description.trim()
+
+  if (!description) {
+    throw new Error(
+      'Please enter a design description.'
+    )
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/ai/complete-design`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        description,
+        variation: request.variation ?? 0,
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      await getApiErrorMessage(
+        response,
+        'Failed to generate complete designs'
+      )
+    )
+  }
+
+  return response.json() as Promise<CompleteDesignResponse>
+}
+

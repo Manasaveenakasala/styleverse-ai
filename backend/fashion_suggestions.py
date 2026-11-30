@@ -954,3 +954,210 @@ def generate_occasion_recommendations(
         "recommendations": recommendations,
     }
 
+
+
+# ==========================================
+# SPRINT 10 - TASK 4
+# COMPLETE AI DESIGN GENERATION
+# ==========================================
+
+SIZE_KEYWORDS = {
+    "XXL": ["xxl", "2xl", "extra extra large"],
+    "XL": ["xl", "extra large"],
+    "XS": ["xs", "extra small"],
+    "S": ["small", "size s"],
+    "M": ["medium", "size m"],
+    "L": ["large", "size l"],
+}
+
+FIT_KEYWORDS = {
+    "Slim": ["slim", "fitted", "bodycon"],
+    "Regular": ["regular", "standard fit"],
+    "Relaxed": ["relaxed", "loose"],
+    "Oversized": ["oversized", "baggy"],
+}
+
+SLEEVE_KEYWORDS = {
+    "Sleeveless": ["sleeveless", "strapless"],
+    "Three-Quarter": [
+        "three-quarter",
+        "three quarter",
+        "3/4 sleeve",
+    ],
+    "Long": ["long sleeve", "long sleeves"],
+    "Short": ["short sleeve", "short sleeves"],
+}
+
+DESIGN_OCCASION_KEYWORDS = {
+    "wedding": ["wedding", "bridal"],
+    "office": ["office", "work", "business"],
+    "beach": ["beach", "vacation"],
+    "date": ["date night", "romantic date"],
+    "party": ["party", "celebration"],
+    "evening": ["evening", "night out"],
+    "formal": ["formal", "gala"],
+    "winter": ["winter outing", "snow"],
+    "casual": ["casual", "everyday", "weekend"],
+}
+
+
+def generate_complete_design(
+    user_description: str,
+    variation: int = 0,
+) -> dict:
+
+    original_prompt = user_description.strip()
+
+    if not original_prompt:
+        raise ValueError(
+            "Please enter a design description."
+        )
+
+    prompt = original_prompt.lower()
+
+    # Extract explicitly requested properties.
+
+    preferred_garment = detect_option(
+        prompt, GARMENT_KEYWORDS, ""
+    )
+
+    preferred_color = detect_preferred_color(prompt)
+
+    preferred_fabric = detect_option(
+        prompt, FABRIC_KEYWORDS, ""
+    )
+
+    preferred_pattern = detect_option(
+        prompt, PATTERN_KEYWORDS, ""
+    )
+
+    preferred_size = detect_option(
+        prompt, SIZE_KEYWORDS, ""
+    )
+
+    preferred_fit = detect_option(
+        prompt, FIT_KEYWORDS, ""
+    )
+
+    preferred_sleeve = detect_option(
+        prompt, SLEEVE_KEYWORDS, ""
+    )
+
+    occasion = detect_option(
+        prompt,
+        DESIGN_OCCASION_KEYWORDS,
+        "casual",
+    )
+
+    season = detect_season(prompt)
+
+    style = detect_label(
+        prompt,
+        STYLES,
+        "contemporary",
+    )
+
+    # Reuse the occasion recommendation engine.
+
+    occasion_result = generate_occasion_recommendations(
+        occasion=occasion,
+        user_description=original_prompt,
+        season=season,
+        garment=preferred_garment or None,
+        variation=variation,
+    )
+
+    recommendations = []
+
+    for index, recommendation in enumerate(
+        occasion_result["recommendations"]
+    ):
+
+        garment = (
+            preferred_garment
+            or recommendation["garment"]
+        )
+
+        color = (
+            preferred_color
+            or recommendation["color"]
+        )
+
+        fabric = (
+            preferred_fabric
+            or recommendation["fabric"]
+        )
+
+        pattern = (
+            preferred_pattern
+            or recommendation["pattern"]
+        )
+
+        size = preferred_size or "M"
+
+        fit = (
+            preferred_fit
+            or recommendation["fit"]
+        )
+
+        sleeve_length = (
+            preferred_sleeve
+            or recommendation["sleeve_length"]
+        )
+
+        if garment in ["Skirt", "Pants"]:
+            sleeve_length = "Sleeveless"
+
+        name = (
+            f"{recommendation['palette_name']} "
+            f"{garment}"
+        )
+
+        description = (
+            f"{name}. A {style} "
+            f"{garment.lower()} designed for "
+            f"{occasion_result['occasion_name'].lower()}. "
+            f"Features {fabric.lower()} fabric, "
+            f"{pattern.lower()} styling, "
+            f"a {fit.lower()} fit and size {size}."
+        )
+
+        if garment not in ["Skirt", "Pants"]:
+            description += (
+                f" Sleeve style: {sleeve_length.lower()}."
+            )
+
+        recommendations.append({
+            "id": f"complete-{variation}-{index + 1}",
+            "name": name,
+            "garment": garment,
+            "color": color,
+            "fabric": fabric,
+            "pattern": pattern,
+            "size": size,
+            "fit": fit,
+            "sleeve_length": sleeve_length,
+            "description": description,
+            "styling_tip": recommendation["styling_tip"],
+            "care_instructions": FABRIC_PROFILES[fabric]["care"],
+        })
+
+    return {
+        "prompt": original_prompt,
+        "occasion": occasion,
+        "season": season,
+        "style": style,
+        "variation": variation,
+        "detected_preferences": {
+            "garment": preferred_garment or None,
+            "color": preferred_color,
+            "fabric": preferred_fabric or None,
+            "pattern": preferred_pattern or None,
+            "size": preferred_size or None,
+            "fit": preferred_fit or None,
+            "sleeve_length": preferred_sleeve or None,
+        },
+        "total_designs": len(recommendations),
+        "designs": recommendations,
+    }
+

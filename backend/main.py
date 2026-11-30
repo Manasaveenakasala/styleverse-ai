@@ -967,3 +967,79 @@ def suggest_color_palettes(
 
     return ColorPaletteResponse(**result)
 
+
+
+# ==========================================
+# SPRINT 10 - TASK 2
+# FABRIC AND PATTERN RECOMMENDATIONS
+# ==========================================
+
+from fashion_suggestions import generate_fabric_recommendations
+
+
+class FabricRecommendationRequest(ColorPaletteRequest):
+    pass
+
+
+class FabricRecommendation(BaseModel):
+    id: str
+
+    fabric: Literal[
+        "Cotton",
+        "Silk",
+        "Denim",
+        "Leather",
+    ]
+
+    pattern: Literal[
+        "Solid",
+        "Stripes",
+        "Floral",
+        "Plaid",
+        "Polka Dots",
+    ]
+
+    description: str
+    care_instructions: str
+    score: int
+
+
+class FabricRecommendationResponse(BaseModel):
+    garment: str
+    season: str
+    occasion: str
+    style: str
+
+    preferred_fabric: str | None = None
+    preferred_pattern: str | None = None
+
+    variation: int
+    total_recommendations: int
+    recommendations: list[FabricRecommendation]
+
+
+@app.post(
+    "/ai/fabric-recommendations",
+    response_model=FabricRecommendationResponse,
+)
+def suggest_fabric_recommendations(
+    request: FabricRecommendationRequest,
+):
+    description = request.description.strip()
+
+    if not description:
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a design description.",
+        )
+
+    result = generate_fabric_recommendations(
+        user_description=description,
+        garment=request.garment,
+        season=request.season,
+        occasion=request.occasion,
+        variation=request.variation,
+    )
+
+    return FabricRecommendationResponse(**result)
+

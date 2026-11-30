@@ -506,3 +506,84 @@ export async function generateColorPalettes(
   return response.json() as Promise<ColorPaletteResponse>
 }
 
+
+
+// ==========================================
+// SPRINT 10 - TASK 2
+// FABRIC AND PATTERN RECOMMENDATIONS
+// ==========================================
+
+export type RecommendedFabric =
+  | 'Cotton'
+  | 'Silk'
+  | 'Denim'
+  | 'Leather'
+
+export type FabricRecommendationRequest = ColorPaletteRequest
+
+export type FabricRecommendation = {
+  id: string
+  fabric: RecommendedFabric
+  pattern: FabricPattern
+  description: string
+  care_instructions: string
+  score: number
+}
+
+export type FabricRecommendationResponse = {
+  garment: string
+  season: string
+  occasion: string
+  style: string
+  preferred_fabric: string | null
+  preferred_pattern: string | null
+  variation: number
+  total_recommendations: number
+  recommendations: FabricRecommendation[]
+}
+
+// ==========================================
+// GENERATE FABRIC RECOMMENDATIONS
+// POST /ai/fabric-recommendations
+// ==========================================
+
+export async function generateFabricRecommendations(
+  request: FabricRecommendationRequest
+): Promise<FabricRecommendationResponse> {
+  const description = request.description.trim()
+
+  if (!description) {
+    throw new Error(
+      'Please enter a design description.'
+    )
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/ai/fabric-recommendations`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        description,
+        garment: request.garment,
+        season: request.season,
+        occasion: request.occasion,
+        variation: request.variation ?? 0,
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      await getApiErrorMessage(
+        response,
+        'Failed to generate fabric recommendations'
+      )
+    )
+  }
+
+  return response.json() as Promise<FabricRecommendationResponse>
+}
+

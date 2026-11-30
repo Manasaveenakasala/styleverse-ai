@@ -487,3 +487,231 @@ def generate_color_palettes(
         "palettes": recommendations,
     }
 
+
+
+# ==========================================
+# SPRINT 10 - TASK 2
+# FABRIC AND PATTERN RECOMMENDATIONS
+# ==========================================
+
+FABRIC_PROFILES = {
+    "Cotton": {
+        "description": "Soft, comfortable and breathable.",
+        "seasons": ["Spring", "Summer"],
+        "garments": ["Dress", "Shirt", "Skirt", "Pants"],
+        "tags": ["casual", "beach", "summer", "comfortable", "everyday"],
+        "care": "Machine wash gently according to the care label.",
+    },
+    "Silk": {
+        "description": "Smooth, luxurious and elegant with a flowing appearance.",
+        "seasons": ["Spring", "Summer", "Autumn"],
+        "garments": ["Dress", "Shirt", "Skirt"],
+        "tags": ["elegant", "evening", "wedding", "formal", "luxury", "date", "party"],
+        "care": "Follow the care label; delicate washing or dry cleaning may be needed.",
+    },
+    "Denim": {
+        "description": "Durable and structured with a timeless casual appearance.",
+        "seasons": ["Spring", "Autumn", "Winter"],
+        "garments": ["Jacket", "Pants", "Skirt", "Shirt"],
+        "tags": ["casual", "streetwear", "modern", "vintage", "everyday"],
+        "care": "Wash inside out in cold water according to the care label.",
+    },
+    "Leather": {
+        "description": "Bold and structured with a premium appearance.",
+        "seasons": ["Autumn", "Winter"],
+        "garments": ["Jacket", "Pants", "Skirt"],
+        "tags": ["bold", "modern", "streetwear", "party", "luxury", "winter"],
+        "care": "Use appropriate leather care products and avoid soaking.",
+    },
+}
+
+
+PATTERN_PROFILES = {
+    "Solid": {
+        "description": "A clean and timeless single-color appearance.",
+        "tags": ["minimalist", "elegant", "formal", "office", "classic", "evening", "modern"],
+    },
+    "Stripes": {
+        "description": "A contemporary pattern with visual contrast.",
+        "tags": ["modern", "casual", "office", "classic", "summer", "sporty"],
+    },
+    "Floral": {
+        "description": "A romantic pattern inspired by flowers and nature.",
+        "tags": ["spring", "summer", "romantic", "wedding", "bohemian", "beach", "date"],
+    },
+    "Plaid": {
+        "description": "A classic checked pattern with a structured appearance.",
+        "tags": ["autumn", "winter", "vintage", "classic", "casual", "office"],
+    },
+    "Polka Dots": {
+        "description": "A playful pattern with a charming retro aesthetic.",
+        "tags": ["vintage", "party", "casual", "spring", "summer", "date"],
+    },
+}
+
+
+PATTERN_KEYWORDS = {
+    "Solid": ["solid", "plain", "single color"],
+    "Stripes": ["stripes", "striped", "stripe"],
+    "Floral": ["floral", "flower", "flowers"],
+    "Plaid": ["plaid", "checked", "checkered", "tartan"],
+    "Polka Dots": ["polka dots", "polka dot", "dotted"],
+}
+
+
+def generate_fabric_recommendations(
+    user_description: str,
+    garment: str | None = None,
+    season: str | None = None,
+    occasion: str | None = None,
+    variation: int = 0,
+) -> dict:
+
+    prompt = user_description.strip().lower()
+
+    selected_garment = garment or detect_option(
+        prompt,
+        GARMENT_KEYWORDS,
+        "Dress",
+    )
+
+    selected_season = season or detect_season(prompt)
+
+    if selected_season.lower() == "fall":
+        selected_season = "Autumn"
+
+    occasion_options = {
+        "wedding": "wedding",
+        "evening": "evening",
+        "party": "party",
+        "office": "office",
+        "work": "office",
+        "formal": "formal",
+        "date": "date",
+        "beach": "beach",
+        "casual": "casual",
+    }
+
+    selected_occasion = occasion or detect_label(
+        prompt,
+        occasion_options,
+        "everyday",
+    )
+
+    selected_style = detect_label(
+        prompt,
+        STYLES,
+        "contemporary",
+    )
+
+    preferred_fabric = detect_option(
+        prompt,
+        FABRIC_KEYWORDS,
+        "",
+    )
+
+    preferred_pattern = detect_option(
+        prompt,
+        PATTERN_KEYWORDS,
+        "",
+    )
+
+    context = (
+        f"{prompt} {selected_season} "
+        f"{selected_occasion} {selected_style}"
+    ).lower()
+
+    recommendations = []
+
+    for fabric, fabric_profile in FABRIC_PROFILES.items():
+
+        fabric_score = 0
+
+        if selected_garment in fabric_profile["garments"]:
+            fabric_score += 5
+
+        if selected_season in fabric_profile["seasons"]:
+            fabric_score += 4
+
+        if fabric == preferred_fabric:
+            fabric_score += 12
+
+        for tag in fabric_profile["tags"]:
+            if contains_keyword(context, tag):
+                fabric_score += 3
+
+        for pattern, pattern_profile in PATTERN_PROFILES.items():
+
+            pattern_score = 0
+
+            for tag in pattern_profile["tags"]:
+                if contains_keyword(context, tag):
+                    pattern_score += 3
+
+            if pattern == preferred_pattern:
+                pattern_score += 12
+
+            compatibility_score = 0
+
+            if fabric == "Silk" and pattern == "Solid":
+                compatibility_score += 3
+
+            if fabric == "Cotton" and pattern == "Floral":
+                compatibility_score += 3
+
+            if fabric == "Denim" and pattern == "Solid":
+                compatibility_score += 3
+
+            if fabric == "Leather":
+                if pattern == "Solid":
+                    compatibility_score += 4
+                else:
+                    compatibility_score -= 4
+
+            total_score = (
+                fabric_score
+                + pattern_score
+                + compatibility_score
+            )
+
+            recommendations.append({
+                "id": f"{fabric.lower()}-{pattern.lower().replace(' ', '-')}",
+                "fabric": fabric,
+                "pattern": pattern,
+                "description": (
+                    f"{fabric_profile['description']} "
+                    f"{pattern_profile['description']}"
+                ),
+                "care_instructions": fabric_profile["care"],
+                "score": total_score,
+            })
+
+    recommendations.sort(
+        key=lambda item: item["score"],
+        reverse=True,
+    )
+
+    candidates = recommendations[:6]
+
+    if candidates:
+        offset = max(0, variation) % len(candidates)
+
+        candidates = (
+            candidates[offset:]
+            + candidates[:offset]
+        )
+
+    selected_recommendations = candidates[:3]
+
+    return {
+        "garment": selected_garment,
+        "season": selected_season,
+        "occasion": selected_occasion,
+        "style": selected_style,
+        "preferred_fabric": preferred_fabric or None,
+        "preferred_pattern": preferred_pattern or None,
+        "variation": variation,
+        "total_recommendations": len(selected_recommendations),
+        "recommendations": selected_recommendations,
+    }
+

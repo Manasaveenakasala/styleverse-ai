@@ -1,3 +1,4 @@
+import FabricRecommendationPanel from './FabricRecommendationPanel'
 import ColorPalettePanel from './ColorPalettePanel'
 
 import { useEffect, useRef, useState } from 'react'
@@ -913,6 +914,21 @@ export default function DesignWorkspace({
           disabled={isBusy}
           onColorSelect={(nextColor) => {
             setColor(nextColor)
+            clearFeedback()
+          }}
+        />
+
+        <FabricRecommendationPanel
+          key={`${garment}-${description}-${editingDesignId}-${selectionVersion}`}
+          garment={garment}
+          description={description}
+          fabric={fabric}
+          pattern={pattern}
+          color={color}
+          disabled={isBusy}
+          onApply={(nextFabric, nextPattern) => {
+            setFabric(nextFabric)
+            setPattern(nextPattern)
             clearFeedback()
           }}
         />

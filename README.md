@@ -66,4 +66,9 @@ npm run lint
 - Generates fashion color palette suggestions.
 - Provides color recommendations based on user prompts.
 - Displays generated palettes in the design workspace.
-  
+
+### AI Fabric Recommendations
+
+- Provides fabric recommendations based on garment type.
+- Suggests suitable materials based on design descriptions.
+- Uses a FastAPI backend to process recommendation requests.

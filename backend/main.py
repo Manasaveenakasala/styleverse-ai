@@ -1043,3 +1043,138 @@ def suggest_fabric_recommendations(
 
     return FabricRecommendationResponse(**result)
 
+
+
+# ==========================================
+# SPRINT 10 - TASK 3
+# OCCASION-BASED FASHION RECOMMENDATIONS
+# ==========================================
+
+from fashion_suggestions import generate_occasion_recommendations
+
+
+class OccasionRecommendationRequest(BaseModel):
+
+    occasion: Literal[
+        "wedding",
+        "party",
+        "office",
+        "beach",
+        "date",
+        "casual",
+        "evening",
+        "winter",
+        "formal",
+    ]
+
+    description: str = Field(
+        default="",
+        max_length=1000,
+    )
+
+    garment: Literal[
+        "Dress",
+        "Jacket",
+        "Shirt",
+        "Skirt",
+        "Pants",
+    ] | None = None
+
+    season: Literal[
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter",
+        "All Seasons",
+    ] | None = None
+
+    variation: int = Field(
+        default=0,
+        ge=0,
+        le=100000,
+    )
+
+
+class OccasionRecommendation(BaseModel):
+
+    id: str
+    name: str
+
+    garment: Literal[
+        "Dress",
+        "Jacket",
+        "Shirt",
+        "Skirt",
+        "Pants",
+    ]
+
+    color: str
+
+    fabric: Literal[
+        "Cotton",
+        "Silk",
+        "Denim",
+        "Leather",
+    ]
+
+    pattern: Literal[
+        "Solid",
+        "Stripes",
+        "Floral",
+        "Plaid",
+        "Polka Dots",
+    ]
+
+    fit: Literal[
+        "Slim",
+        "Regular",
+        "Relaxed",
+        "Oversized",
+    ]
+
+    sleeve_length: Literal[
+        "Sleeveless",
+        "Short",
+        "Three-Quarter",
+        "Long",
+    ]
+
+    description: str
+    styling_tip: str
+    palette_name: str
+    care_instructions: str
+
+
+class OccasionRecommendationResponse(BaseModel):
+
+    occasion: str
+    occasion_name: str
+    season: str
+
+    preferred_garment: str | None = None
+    preferred_color: str | None = None
+
+    variation: int
+    total_recommendations: int
+
+    recommendations: list[OccasionRecommendation]
+
+
+@app.post(
+    "/ai/occasion-recommendations",
+    response_model=OccasionRecommendationResponse,
+)
+def suggest_occasion_recommendations(
+    request: OccasionRecommendationRequest,
+):
+
+    result = generate_occasion_recommendations(
+        occasion=request.occasion,
+        user_description=request.description.strip(),
+        season=request.season,
+        garment=request.garment,
+        variation=request.variation,
+    )
+
+    return OccasionRecommendationResponse(**result)
+

@@ -715,3 +715,242 @@ def generate_fabric_recommendations(
         "recommendations": selected_recommendations,
     }
 
+
+
+# ==========================================
+# SPRINT 10 - TASK 3
+# OCCASION-BASED FASHION RECOMMENDATIONS
+# ==========================================
+
+OCCASION_PROFILES = {
+    "wedding": {
+        "name": "Wedding",
+        "garments": ["Dress", "Skirt", "Shirt"],
+        "style": "elegant romantic",
+        "fit": "Regular",
+        "sleeve_length": "Short",
+        "styling_tip": "Pair with delicate jewelry and elegant accessories.",
+    },
+    "party": {
+        "name": "Party",
+        "garments": ["Dress", "Jacket", "Skirt"],
+        "style": "bold modern luxury",
+        "fit": "Slim",
+        "sleeve_length": "Sleeveless",
+        "styling_tip": "Add statement accessories for a glamorous appearance.",
+    },
+    "office": {
+        "name": "Office",
+        "garments": ["Shirt", "Jacket", "Pants"],
+        "style": "classic minimalist formal",
+        "fit": "Regular",
+        "sleeve_length": "Long",
+        "styling_tip": "Choose structured accessories and professional footwear.",
+    },
+    "beach": {
+        "name": "Beach",
+        "garments": ["Dress", "Shirt", "Skirt"],
+        "style": "casual bohemian summer",
+        "fit": "Relaxed",
+        "sleeve_length": "Sleeveless",
+        "styling_tip": "Pair with comfortable sandals and a lightweight sun hat.",
+    },
+    "date": {
+        "name": "Date Night",
+        "garments": ["Dress", "Skirt", "Shirt"],
+        "style": "romantic elegant chic",
+        "fit": "Slim",
+        "sleeve_length": "Short",
+        "styling_tip": "Complement the look with subtle accessories.",
+    },
+    "casual": {
+        "name": "Casual",
+        "garments": ["Shirt", "Pants", "Jacket"],
+        "style": "comfortable casual modern",
+        "fit": "Relaxed",
+        "sleeve_length": "Short",
+        "styling_tip": "Style with sneakers and simple everyday accessories.",
+    },
+    "evening": {
+        "name": "Evening",
+        "garments": ["Dress", "Skirt", "Shirt"],
+        "style": "elegant luxury formal",
+        "fit": "Slim",
+        "sleeve_length": "Sleeveless",
+        "styling_tip": "Add refined accessories for a sophisticated evening look.",
+    },
+    "winter": {
+        "name": "Winter Outing",
+        "garments": ["Jacket", "Pants", "Shirt"],
+        "style": "classic winter comfortable",
+        "fit": "Relaxed",
+        "sleeve_length": "Long",
+        "styling_tip": "Complete the look with warm layers, boots and a scarf.",
+    },
+    "formal": {
+        "name": "Formal Event",
+        "garments": ["Dress", "Jacket", "Shirt"],
+        "style": "formal elegant classic",
+        "fit": "Regular",
+        "sleeve_length": "Long",
+        "styling_tip": "Keep accessories refined and the overall appearance polished.",
+    },
+}
+
+
+def generate_occasion_recommendations(
+    occasion: str,
+    user_description: str = "",
+    season: str | None = None,
+    garment: str | None = None,
+    variation: int = 0,
+) -> dict:
+
+    selected_occasion = occasion.strip().lower()
+
+    if selected_occasion not in OCCASION_PROFILES:
+        raise ValueError("Unsupported fashion occasion.")
+
+    profile = OCCASION_PROFILES[selected_occasion]
+
+    prompt = user_description.strip().lower()
+
+    selected_season = (
+        season
+        or (
+            "Winter"
+            if selected_occasion == "winter"
+            else detect_season(prompt)
+        )
+    )
+
+    if selected_season.lower() == "fall":
+        selected_season = "Autumn"
+
+    preferred_color = detect_preferred_color(prompt)
+
+    preferred_garment = garment or detect_option(
+        prompt,
+        GARMENT_KEYWORDS,
+        "",
+    )
+
+    if preferred_garment:
+        garment_options = [preferred_garment] * 3
+    else:
+        garment_options = profile["garments"]
+
+    selected_fit = detect_option(
+        prompt,
+        {
+            "Slim": ["slim", "fitted"],
+            "Regular": ["regular"],
+            "Relaxed": ["relaxed", "loose"],
+            "Oversized": ["oversized"],
+        },
+        profile["fit"],
+    )
+
+    selected_sleeve = detect_option(
+        prompt,
+        {
+            "Sleeveless": ["sleeveless"],
+            "Three-Quarter": [
+                "three-quarter",
+                "three quarter",
+                "3/4 sleeve",
+            ],
+            "Long": ["long sleeve", "long sleeves"],
+            "Short": ["short sleeve", "short sleeves"],
+        },
+        profile["sleeve_length"],
+    )
+
+    recommendations = []
+
+    for index, selected_garment in enumerate(garment_options):
+
+        context = (
+            f"{prompt} "
+            f"{profile['style']} "
+            f"{selected_occasion} "
+            f"{selected_season} "
+            f"{selected_garment}"
+        )
+
+        palette_result = generate_color_palettes(
+            user_description=context,
+            garment=selected_garment,
+            season=selected_season,
+            occasion=selected_occasion,
+            variation=variation,
+        )
+
+        fabric_result = generate_fabric_recommendations(
+            user_description=context,
+            garment=selected_garment,
+            season=selected_season,
+            occasion=selected_occasion,
+            variation=variation,
+        )
+
+        palette = palette_result["palettes"][
+            index % len(palette_result["palettes"])
+        ]
+
+        fabric_choice = fabric_result["recommendations"][
+            index % len(fabric_result["recommendations"])
+        ]
+
+        color = preferred_color or palette["recommended_color"]
+
+        fabric = fabric_choice["fabric"]
+        pattern = fabric_choice["pattern"]
+
+        sleeve_length = selected_sleeve
+
+        if selected_garment == "Jacket":
+            sleeve_length = "Long"
+
+        elif selected_garment in ["Skirt", "Pants"]:
+            sleeve_length = "Sleeveless"
+
+        name = (
+            f"{palette['name']} "
+            f"{selected_garment}"
+        )
+
+        description = (
+            f"{name} designed for {profile['name'].lower()}. "
+            f"Features {fabric.lower()} fabric, "
+            f"a {pattern.lower()} pattern and "
+            f"a {selected_fit.lower()} fit. "
+            f"{profile['styling_tip']}"
+        )
+
+        recommendations.append({
+            "id": f"{selected_occasion}-{variation}-{index + 1}",
+            "name": name,
+            "garment": selected_garment,
+            "color": color,
+            "fabric": fabric,
+            "pattern": pattern,
+            "fit": selected_fit,
+            "sleeve_length": sleeve_length,
+            "description": description,
+            "styling_tip": profile["styling_tip"],
+            "palette_name": palette["name"],
+            "care_instructions": fabric_choice["care_instructions"],
+        })
+
+    return {
+        "occasion": selected_occasion,
+        "occasion_name": profile["name"],
+        "season": selected_season,
+        "preferred_garment": preferred_garment or None,
+        "preferred_color": preferred_color,
+        "variation": variation,
+        "total_recommendations": len(recommendations),
+        "recommendations": recommendations,
+    }
+

@@ -1,3 +1,4 @@
+import OccasionStylistPanel from './OccasionStylistPanel'
 import FabricRecommendationPanel from './FabricRecommendationPanel'
 import ColorPalettePanel from './ColorPalettePanel'
 
@@ -929,6 +930,20 @@ export default function DesignWorkspace({
           onApply={(nextFabric, nextPattern) => {
             setFabric(nextFabric)
             setPattern(nextPattern)
+            clearFeedback()
+          }}
+        />
+
+        <OccasionStylistPanel
+          disabled={isBusy}
+          onApply={(recommendation) => {
+            setGarment(recommendation.garment)
+            setColor(recommendation.color)
+            setFabric(recommendation.fabric)
+            setPattern(recommendation.pattern)
+            setFit(recommendation.fit)
+            setSleeveLength(recommendation.sleeve_length)
+            setDescription(recommendation.description)
             clearFeedback()
           }}
         />

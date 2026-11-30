@@ -587,3 +587,88 @@ export async function generateFabricRecommendations(
   return response.json() as Promise<FabricRecommendationResponse>
 }
 
+
+
+// ==========================================
+// SPRINT 10 - TASK 3
+// OCCASION-BASED FASHION RECOMMENDATIONS
+// ==========================================
+
+export type FashionOccasion =
+  | 'wedding'
+  | 'party'
+  | 'office'
+  | 'beach'
+  | 'date'
+  | 'casual'
+  | 'evening'
+  | 'winter'
+  | 'formal'
+
+export type OccasionRecommendationRequest = {
+  occasion: FashionOccasion
+  description?: string
+  garment?: PaletteGarment
+  season?: PaletteSeason
+  variation?: number
+}
+
+export type OccasionRecommendation = {
+  id: string
+  name: string
+  garment: PaletteGarment
+  color: string
+  fabric: 'Cotton' | 'Silk' | 'Denim' | 'Leather'
+  pattern: FabricPattern
+  fit: GarmentFit
+  sleeve_length: SleeveLength
+  description: string
+  styling_tip: string
+  palette_name: string
+  care_instructions: string
+}
+
+export type OccasionRecommendationResponse = {
+  occasion: FashionOccasion
+  occasion_name: string
+  season: string
+  preferred_garment: string | null
+  preferred_color: string | null
+  variation: number
+  total_recommendations: number
+  recommendations: OccasionRecommendation[]
+}
+
+export async function generateOccasionRecommendations(
+  request: OccasionRecommendationRequest
+): Promise<OccasionRecommendationResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/ai/occasion-recommendations`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        occasion: request.occasion,
+        description: request.description?.trim() ?? '',
+        garment: request.garment,
+        season: request.season,
+        variation: request.variation ?? 0,
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      await getApiErrorMessage(
+        response,
+        'Failed to generate occasion recommendations'
+      )
+    )
+  }
+
+  return response.json() as Promise<OccasionRecommendationResponse>
+}
+

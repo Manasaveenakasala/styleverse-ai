@@ -909,7 +909,7 @@ export default function DesignWorkspace({
         </div>
 
         <ColorPalettePanel
-          key={`${garment}-${description}-${editingDesignId}-${selectionVersion}`}
+          key={`palette-${garment}-${description}-${editingDesignId}-${selectionVersion}`}
           garment={garment}
           description={description}
           color={color}
@@ -921,7 +921,7 @@ export default function DesignWorkspace({
         />
 
         <FabricRecommendationPanel
-          key={`${garment}-${description}-${editingDesignId}-${selectionVersion}`}
+          key={`fabric-${garment}-${description}-${editingDesignId}-${selectionVersion}`}
           garment={garment}
           description={description}
           fabric={fabric}

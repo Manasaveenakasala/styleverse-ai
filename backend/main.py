@@ -1,3 +1,4 @@
+from contextlib import closing
 
 import sqlite3
 from contextlib import asynccontextmanager
@@ -420,7 +421,7 @@ def health():
 @app.post("/designs", status_code=201)
 def create_design(design: DesignCreate):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             cursor = connection.execute(
                 """
                 INSERT INTO designs (
@@ -483,7 +484,7 @@ def create_design(design: DesignCreate):
 @app.get("/designs")
 def get_designs():
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             designs = connection.execute(
                 f"""
                 SELECT {DESIGN_COLUMNS}
@@ -517,7 +518,7 @@ def update_design(
     design: DesignUpdate,
 ):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             existing_design = get_design_or_404(
                 connection,
                 design_id,
@@ -593,7 +594,7 @@ def update_design(
 @app.get("/designs/{design_id}/versions")
 def get_design_versions(design_id: int):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             design = get_design_or_404(
                 connection,
                 design_id,
@@ -646,7 +647,7 @@ def get_design_version(
     version_number: int,
 ):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             design = get_design_or_404(
                 connection,
                 design_id,
@@ -691,7 +692,7 @@ def restore_design_version(
     version_number: int,
 ):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             current_design = get_design_or_404(
                 connection,
                 design_id,
@@ -776,7 +777,7 @@ def update_favorite(
     favorite: FavoriteUpdate,
 ):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             get_design_or_404(
                 connection,
                 design_id,
@@ -825,7 +826,7 @@ def update_favorite(
 @app.delete("/designs/{design_id}")
 def delete_design(design_id: int):
     try:
-        with get_connection() as connection:
+        with closing(get_connection()) as connection, connection:
             cursor = connection.execute(
                 """
                 DELETE FROM designs

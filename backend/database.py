@@ -1,3 +1,4 @@
+from contextlib import closing
 
 import sqlite3
 from pathlib import Path
@@ -55,7 +56,7 @@ def initialize_database():
     Missing columns are added automatically.
     """
 
-    with get_connection() as connection:
+    with closing(get_connection()) as connection, connection:
 
         # --------------------------------------
         # CREATE DESIGNS TABLE

@@ -21,3 +21,6 @@ __pycache__/
 htmlcov/
 .pytest_cache/
 __pycache__/
+
+# Frontend test coverage
+frontend/coverage/

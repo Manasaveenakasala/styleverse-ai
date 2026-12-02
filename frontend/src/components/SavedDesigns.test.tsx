@@ -1094,3 +1094,830 @@ describe('SavedDesigns Studio and feedback', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+import {
+  restoreDesignVersion,
+  type DesignVersion,
+} from '../services/api'
+
+// ==========================================
+// BATCH 2 - VERSION HISTORY AND COMPARISON
+// ==========================================
+
+const version1: DesignVersion = {
+  id: 101,
+  design_id: 1,
+  version_number: 1,
+  garment: 'Dress',
+  color: '#4779c7',
+  fabric: 'Cotton',
+  description: 'Elegant evening dress',
+  size: 'M',
+  sleeve_length: 'Long',
+  fit: 'Slim',
+  pattern: 'Floral',
+  created_at: '2026-12-01T09:00:00',
+}
+
+const version2: DesignVersion = {
+  ...version1,
+  id: 102,
+  version_number: 2,
+  color: '#800020',
+  fabric: 'Silk',
+  created_at: '2026-12-01T10:00:00',
+}
+
+const version3: DesignVersion = {
+  ...version1,
+  id: 103,
+  version_number: 3,
+  created_at: '2026-12-02T10:00:00',
+}
+
+function historyResponse(
+  versions: DesignVersion[] = [version2, version1],
+  designId = 1
+) {
+  return {
+    design_id: designId,
+    total_versions: versions.length,
+    versions,
+  }
+}
+
+async function setupHistory(
+  versions: DesignVersion[] = [version2, version1]
+) {
+  vi.mocked(getDesignVersions)
+    .mockResolvedValue(historyResponse(versions))
+
+  const result = await setupLoaded()
+
+  await result.user.click(
+    designCard(1).getByRole('button', {
+      name: 'View Version History',
+    })
+  )
+
+  await screen.findByText(
+    `${versions.length} saved version(s)`
+  )
+
+  return result
+}
+
+async function setupComparison(
+  versions: DesignVersion[] = [version2, version1]
+) {
+  const result = await setupHistory(versions)
+
+  await result.user.click(
+    screen.getByRole('button', {
+      name: /Compare Versions/,
+    })
+  )
+
+  await screen.findByRole('table', {
+    name: 'Design version comparison',
+  })
+
+  return result
+}
+
+function comparisonTable() {
+  return within(
+    screen.getByRole('table', {
+      name: 'Design version comparison',
+    })
+  )
+}
+
+// ==========================================
+// VERSION HISTORY TESTS
+// ==========================================
+
+describe('SavedDesigns version history', () => {
+  it('loads version history for the selected design', async () => {
+    await setupHistory()
+
+    expect(getDesignVersions)
+      .toHaveBeenCalledWith(1)
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Version History',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('displays the number of saved versions', async () => {
+    await setupHistory()
+
+    expect(
+      screen.getByText('2 saved version(s)')
+    ).toBeInTheDocument()
+  })
+
+  it('identifies the latest version', async () => {
+    await setupHistory()
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Version 2 (Latest)',
+      })
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Version 1',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('displays version color swatches', async () => {
+    await setupHistory()
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Version color #800020',
+      })
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Version color #4779c7',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('highlights changed properties', async () => {
+    await setupHistory()
+
+    expect(
+      screen.getByText('(Changed from Cotton)')
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByText('(Changed from #4779c7)')
+    ).toBeInTheDocument()
+  })
+
+  it('closes version history', async () => {
+    const { user } = await setupHistory()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'Hide Version History',
+      })
+    )
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Version History',
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  it('updates the history button accessibility state', async () => {
+    const { user } = await setupHistory()
+
+    const button = designCard(1).getByRole(
+      'button',
+      { name: 'Hide Version History' }
+    )
+
+    expect(button)
+      .toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(button)
+
+    expect(
+      designCard(1).getByRole('button', {
+        name: 'View Version History',
+      })
+    ).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('displays an empty version history', async () => {
+    await setupHistory([])
+
+    expect(
+      await screen.findByText('No versions available.')
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('button', {
+        name: /Compare Versions/,
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  it('requires two versions for comparison', async () => {
+    await setupHistory([version1])
+
+    expect(
+      screen.getByText(
+        /Save another version of this design/
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('button', {
+        name: /Compare Versions/,
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  it('displays the history loading state', async () => {
+    const request = deferred<
+      Awaited<ReturnType<typeof getDesignVersions>>
+    >()
+
+    vi.mocked(getDesignVersions)
+      .mockReturnValue(request.promise)
+
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'View Version History',
+      })
+    )
+
+    expect(
+      screen.getByText('Loading version history...')
+    ).toBeInTheDocument()
+
+    await act(async () => {
+      request.resolve(historyResponse())
+    })
+
+    expect(
+      screen.queryByText('Loading version history...')
+    ).not.toBeInTheDocument()
+  })
+
+  it('handles history API errors', async () => {
+    vi.mocked(getDesignVersions)
+      .mockRejectedValue(new Error('History unavailable'))
+
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'View Version History',
+      })
+    )
+
+    expect(
+      await screen.findByRole('alert')
+    ).toHaveTextContent('History unavailable')
+  })
+
+  it('handles unknown history errors', async () => {
+    vi.mocked(getDesignVersions)
+      .mockRejectedValue('Unknown failure')
+
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'View Version History',
+      })
+    )
+
+    expect(
+      await screen.findByRole('alert')
+    ).toHaveTextContent(
+      'Unable to load version history.'
+    )
+  })
+
+  it('switches history to another design', async () => {
+    const { user } = await setupHistory()
+
+    vi.mocked(getDesignVersions)
+      .mockResolvedValue(historyResponse([], 2))
+
+    await user.click(
+      designCard(2).getByRole('button', {
+        name: 'View Version History',
+      })
+    )
+
+    expect(getDesignVersions)
+      .toHaveBeenLastCalledWith(2)
+
+    expect(
+      designCard(1).queryByRole('heading', {
+        name: 'Version History',
+      })
+    ).not.toBeInTheDocument()
+
+    expect(
+      designCard(2).getByRole('heading', {
+        name: 'Version History',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('ignores outdated version history responses', async () => {
+    const request = deferred<
+      Awaited<ReturnType<typeof getDesignVersions>>
+    >()
+
+    vi.mocked(getDesignVersions)
+      .mockReturnValueOnce(request.promise)
+      .mockResolvedValueOnce(historyResponse([], 2))
+
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'View Version History',
+      })
+    )
+
+    await user.click(
+      designCard(2).getByRole('button', {
+        name: 'View Version History',
+      })
+    )
+
+    await screen.findByText('No versions available.')
+
+    await act(async () => {
+      request.resolve(historyResponse())
+    })
+
+    expect(
+      screen.getByText('No versions available.')
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Version 2 (Latest)',
+      })
+    ).not.toBeInTheDocument()
+  })
+})
+
+// ==========================================
+// VERSION RESTORATION TESTS
+// ==========================================
+
+describe('SavedDesigns version restoration', () => {
+  it('restores an earlier version', async () => {
+    const { user } = await setupHistory()
+
+    vi.mocked(restoreDesignVersion)
+      .mockResolvedValue({
+        message: 'Version restored',
+        design: {
+          ...dress,
+          color: version1.color,
+          fabric: version1.fabric,
+        },
+        restored_from_version: 1,
+        version_number: 3,
+      })
+
+    vi.mocked(getDesignVersions)
+      .mockResolvedValue(
+        historyResponse([version3, version2, version1])
+      )
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restore Version 1',
+      })
+    )
+
+    expect(window.confirm).toHaveBeenCalled()
+
+    expect(restoreDesignVersion)
+      .toHaveBeenCalledWith(1, 1)
+
+    expect(
+      await screen.findByText(
+        'Design #1 restored from Version 1.'
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      designCard(1).getByRole('img', {
+        name: 'Design color #4779c7',
+      })
+    ).toBeInTheDocument()
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Version 3 (Latest)',
+      })
+    ).toBeInTheDocument()
+
+    expect(getDesignVersions)
+      .toHaveBeenCalledTimes(2)
+  })
+
+  it('cancels restoration when confirmation is rejected', async () => {
+    const { user } = await setupHistory()
+
+    vi.mocked(window.confirm)
+      .mockReturnValue(false)
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restore Version 1',
+      })
+    )
+
+    expect(restoreDesignVersion)
+      .not.toHaveBeenCalled()
+
+    expect(
+      designCard(1).getByRole('img', {
+        name: 'Design color #800020',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('handles restoration API errors', async () => {
+    const { user } = await setupHistory()
+
+    vi.mocked(restoreDesignVersion)
+      .mockRejectedValue(new Error('Restore failed'))
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restore Version 1',
+      })
+    )
+
+    expect(
+      await designCard(1).findByRole('alert')
+    ).toHaveTextContent('Restore failed')
+
+    expect(
+      designCard(1).getByRole('img', {
+        name: 'Design color #800020',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('handles unknown restoration errors', async () => {
+    const { user } = await setupHistory()
+
+    vi.mocked(restoreDesignVersion)
+      .mockRejectedValue('Unknown failure')
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restore Version 1',
+      })
+    )
+
+    expect(
+      await designCard(1).findByRole('alert')
+    ).toHaveTextContent('Unable to restore design.')
+  })
+
+  it('disables actions while restoring', async () => {
+    const { user } = await setupHistory()
+
+    const request = deferred<
+      Awaited<ReturnType<typeof restoreDesignVersion>>
+    >()
+
+    vi.mocked(restoreDesignVersion)
+      .mockReturnValue(request.promise)
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restore Version 1',
+      })
+    )
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Restoring...',
+      })
+    ).toBeDisabled()
+
+    expect(
+      designCard(2).getByRole('button', {
+        name: 'Delete Design',
+      })
+    ).toBeDisabled()
+
+    await act(async () => {
+      request.resolve({
+        message: 'Version restored',
+        design: dress,
+        restored_from_version: 1,
+        version_number: 3,
+      })
+    })
+
+    expect(
+      designCard(2).getByRole('button', {
+        name: 'Delete Design',
+      })
+    ).toBeEnabled()
+  })
+
+  it('handles a history refresh failure after restoration', async () => {
+    const { user } = await setupHistory()
+
+    vi.mocked(restoreDesignVersion)
+      .mockResolvedValue({
+        message: 'Version restored',
+        design: {
+          ...dress,
+          color: version1.color,
+        },
+        restored_from_version: 1,
+        version_number: 3,
+      })
+
+    vi.mocked(getDesignVersions)
+      .mockRejectedValue(new Error('History refresh failed'))
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restore Version 1',
+      })
+    )
+
+    expect(
+      await screen.findByText(
+        'Design #1 restored from Version 1.'
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      await designCard(1).findByRole('alert')
+    ).toHaveTextContent('History refresh failed')
+  })
+})
+
+// ==========================================
+// VERSION COMPARISON TESTS
+// ==========================================
+
+describe('SavedDesigns version comparison', () => {
+  it('opens the version comparison table', async () => {
+    await setupComparison()
+
+    expect(
+      screen.getByRole('table', {
+        name: 'Design version comparison',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('compares the previous and latest versions', async () => {
+    await setupComparison()
+
+    const headers = comparisonTable()
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+
+    expect(headers).toEqual([
+      'Property',
+      'V1',
+      'V2',
+    ])
+  })
+
+  it('displays all eight design properties', async () => {
+    await setupComparison()
+
+    expect(
+      comparisonTable().getAllByRole('rowheader')
+    ).toHaveLength(8)
+  })
+
+  it('displays the changed property count', async () => {
+    await setupComparison()
+
+    expect(
+      screen.getByText('2 of 8 properties changed')
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByText('6 unchanged properties')
+    ).toBeInTheDocument()
+  })
+
+  it('highlights changed properties in the table', async () => {
+    await setupComparison()
+
+    expect(
+      comparisonTable().getAllByText('Changed')
+    ).toHaveLength(2)
+  })
+
+  it('shows only changed properties', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: 'Show only changed properties',
+      })
+    )
+
+    expect(
+      comparisonTable().getAllByRole('rowheader')
+    ).toHaveLength(2)
+
+    expect(
+      comparisonTable().getByRole('rowheader', {
+        name: /Color/,
+      })
+    ).toBeInTheDocument()
+
+    expect(
+      comparisonTable().getByRole('rowheader', {
+        name: /Fabric/,
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('returns to displaying all properties', async () => {
+    const { user } = await setupComparison()
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Show only changed properties',
+    })
+
+    await user.click(checkbox)
+    await user.click(checkbox)
+
+    expect(
+      comparisonTable().getAllByRole('rowheader')
+    ).toHaveLength(8)
+  })
+
+  it('compares versions with identical properties', async () => {
+    await setupComparison([version3, version1])
+
+    expect(
+      screen.getByText('0 of 8 properties changed')
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByText(
+        /Both versions have identical design properties/
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('displays no differences for identical versions', async () => {
+    const { user } = await setupComparison([
+      version3,
+      version1,
+    ])
+
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: 'Show only changed properties',
+      })
+    )
+
+    expect(
+      screen.getByText(
+        'No differences between these versions.'
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('table', {
+        name: 'Design version comparison',
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  it('swaps the compared versions', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Swap/,
+      })
+    )
+
+    const headers = comparisonTable()
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+
+    expect(headers).toEqual([
+      'Property',
+      'V2',
+      'V1',
+    ])
+  })
+
+  it('renders two side-by-side garment previews', async () => {
+    await setupComparison()
+
+    expect(
+      screen.getAllByTestId('mock-garment-viewer')
+    ).toHaveLength(2)
+  })
+
+  it('handles unsupported garment previews', async () => {
+    await setupComparison([
+      {
+        ...version2,
+        garment: 'Unsupported Garment',
+      },
+      version1,
+    ])
+
+    expect(
+      screen.getByText(
+        /3D preview is unavailable/
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getAllByTestId('mock-garment-viewer')
+    ).toHaveLength(1)
+  })
+
+  it('handles unsupported fabric previews', async () => {
+    await setupComparison([
+      {
+        ...version2,
+        fabric: 'Unsupported Fabric',
+      },
+      version1,
+    ])
+
+    expect(
+      screen.getByText(
+        /3D preview is unavailable/
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('closes the comparison panel', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Close Comparison',
+      })
+    )
+
+    expect(
+      screen.queryByRole('table', {
+        name: 'Design version comparison',
+      })
+    ).not.toBeInTheDocument()
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Version History',
+      })
+    ).toBeInTheDocument()
+  })
+
+  it('hides comparison using the toggle button', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Hide Comparison',
+      })
+    )
+
+    expect(
+      screen.queryByRole('table', {
+        name: 'Design version comparison',
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  it('resets comparison when version history closes', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'Hide Version History',
+      })
+    )
+
+    expect(
+      screen.queryByRole('table', {
+        name: 'Design version comparison',
+      })
+    ).not.toBeInTheDocument()
+
+    expect(
+      screen.queryByTestId('mock-garment-viewer')
+    ).not.toBeInTheDocument()
+  })
+})

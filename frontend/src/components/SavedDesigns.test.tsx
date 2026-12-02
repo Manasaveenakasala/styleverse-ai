@@ -1921,3 +1921,1029 @@ describe('SavedDesigns version comparison', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+import { exportDesignPDF } from '../utils/exportDesignPDF'
+import { exportComparisonPDF } from '../utils/exportComparisonPDF'
+
+// ==========================================
+// BATCH 3 - EXPORT AND SHARING
+// ==========================================
+
+async function setupShare() {
+  const result = await setupLoaded()
+
+  await result.user.click(
+    designCard(1).getByRole('button', {
+      name: /Share Design/,
+    })
+  )
+
+  const dialog = screen.getByRole('dialog', {
+    name: 'Share Dress design',
+  })
+
+  return {
+    ...result,
+    dialog,
+    shareDialog: within(dialog),
+  }
+}
+
+function stubBrowserProperty(
+  target: object,
+  property: string,
+  value: unknown
+) {
+  const original = Object.getOwnPropertyDescriptor(
+    target,
+    property
+  )
+
+  Object.defineProperty(target, property, {
+    configurable: true,
+    writable: true,
+    value,
+  })
+
+  return () => {
+    if (original) {
+      Object.defineProperty(target, property, original)
+    } else {
+      Reflect.deleteProperty(target, property)
+    }
+  }
+}
+
+// ==========================================
+// SINGLE DESIGN PDF EXPORT
+// ==========================================
+
+describe('SavedDesigns PDF export', () => {
+  it('exports the selected design as PDF', async () => {
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: /Download PDF/,
+      })
+    )
+
+    expect(exportDesignPDF)
+      .toHaveBeenCalledWith(dress)
+
+    expect(
+      screen.getByText('PDF download started.')
+    ).toBeInTheDocument()
+  })
+
+  it('exports a different selected design', async () => {
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(2).getByRole('button', {
+        name: /Download PDF/,
+      })
+    )
+
+    expect(exportDesignPDF)
+      .toHaveBeenCalledWith(jacket)
+  })
+
+  it('handles PDF export errors', async () => {
+    vi.mocked(exportDesignPDF)
+      .mockImplementation(() => {
+        throw new Error('PDF export failed')
+      })
+
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: /Download PDF/,
+      })
+    )
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent('PDF export failed')
+  })
+
+  it('handles unknown PDF export errors', async () => {
+    vi.mocked(exportDesignPDF)
+      .mockImplementation(() => {
+        throw 'Unknown failure'
+      })
+
+    const { user } = await setupLoaded()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: /Download PDF/,
+      })
+    )
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent('Unable to export PDF.')
+  })
+})
+
+// ==========================================
+// JSON EXPORT
+// ==========================================
+
+describe('SavedDesigns JSON export', () => {
+  it('downloads a JSON file with the correct filename', async () => {
+    const { user } = await setupLoaded()
+
+    const createObjectURL = vi.fn()
+      .mockReturnValue('blob:styleverse-test')
+
+    const revokeObjectURL = vi.fn()
+
+    const restoreCreate = stubBrowserProperty(
+      URL,
+      'createObjectURL',
+      createObjectURL
+    )
+
+    const restoreRevoke = stubBrowserProperty(
+      URL,
+      'revokeObjectURL',
+      revokeObjectURL
+    )
+
+    let downloadedFilename = ''
+
+    vi.spyOn(
+      HTMLAnchorElement.prototype,
+      'click'
+    ).mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      downloadedFilename = this.download
+    })
+
+    try {
+      await user.click(
+        designCard(1).getByRole('button', {
+          name: /Download JSON/,
+        })
+      )
+
+      expect(createObjectURL)
+        .toHaveBeenCalledWith(expect.any(Blob))
+
+      const blob = createObjectURL.mock.calls[0][0]
+
+      expect(blob.type).toBe('application/json')
+
+      expect(downloadedFilename)
+        .toBe('styleverse-dress-1.json')
+
+      expect(
+        screen.getByText('JSON download started.')
+      ).toBeInTheDocument()
+
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 1100)
+      })
+
+      expect(revokeObjectURL)
+        .toHaveBeenCalledWith('blob:styleverse-test')
+    } finally {
+      restoreCreate()
+      restoreRevoke()
+    }
+  })
+
+  it('handles JSON export errors', async () => {
+    const { user } = await setupLoaded()
+
+    const restore = stubBrowserProperty(
+      URL,
+      'createObjectURL',
+      vi.fn(() => {
+        throw new Error('JSON export failed')
+      })
+    )
+
+    try {
+      await user.click(
+        designCard(1).getByRole('button', {
+          name: /Download JSON/,
+        })
+      )
+
+      expect(screen.getByRole('alert'))
+        .toHaveTextContent('JSON export failed')
+    } finally {
+      restore()
+    }
+  })
+
+  it('handles unknown JSON export errors', async () => {
+    const { user } = await setupLoaded()
+
+    const restore = stubBrowserProperty(
+      URL,
+      'createObjectURL',
+      vi.fn(() => {
+        throw 'Unknown failure'
+      })
+    )
+
+    try {
+      await user.click(
+        designCard(1).getByRole('button', {
+          name: /Download JSON/,
+        })
+      )
+
+      expect(screen.getByRole('alert'))
+        .toHaveTextContent('Unable to export JSON.')
+    } finally {
+      restore()
+    }
+  })
+})
+
+// ==========================================
+// COMPARISON PDF EXPORT
+// ==========================================
+
+describe('SavedDesigns comparison PDF export', () => {
+  it('exports the selected versions with fallback swatches', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(exportComparisonPDF)
+      .toHaveBeenCalledWith(
+        version1,
+        version2,
+        {
+          firstImage: undefined,
+          secondImage: undefined,
+        }
+      )
+
+    expect(
+      screen.getByText(
+        /Unavailable 3D previews use color swatches/
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('exports versions in swapped order', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Swap/,
+      })
+    )
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(exportComparisonPDF)
+      .toHaveBeenCalledWith(
+        version2,
+        version1,
+        expect.any(Object)
+      )
+  })
+
+  it('captures both canvas previews', async () => {
+    const { user } = await setupComparison()
+
+    const image = 'data:image/png;base64,dGVzdA=='
+
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      'toDataURL'
+    ).mockReturnValue(image)
+
+    screen.getAllByTestId('mock-garment-viewer')
+      .forEach((viewer) => {
+        const canvas = document.createElement('canvas')
+
+        canvas.width = 300
+        canvas.height = 300
+
+        viewer.appendChild(canvas)
+      })
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(exportComparisonPDF)
+      .toHaveBeenCalledWith(
+        version1,
+        version2,
+        {
+          firstImage: image,
+          secondImage: image,
+        }
+      )
+
+    expect(
+      screen.getByText(
+        'Comparison PDF download started.'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('handles canvas capture failures', async () => {
+    const { user } = await setupComparison()
+
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      'toDataURL'
+    ).mockImplementation(() => {
+      throw new Error('Canvas capture failed')
+    })
+
+    screen.getAllByTestId('mock-garment-viewer')
+      .forEach((viewer) => {
+        viewer.appendChild(
+          document.createElement('canvas')
+        )
+      })
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(exportComparisonPDF)
+      .toHaveBeenCalledWith(
+        version1,
+        version2,
+        {
+          firstImage: undefined,
+          secondImage: undefined,
+        }
+      )
+  })
+
+  it('rejects invalid canvas image data', async () => {
+    const { user } = await setupComparison()
+
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      'toDataURL'
+    ).mockReturnValue('data:,')
+
+    screen.getAllByTestId('mock-garment-viewer')
+      .forEach((viewer) => {
+        viewer.appendChild(
+          document.createElement('canvas')
+        )
+      })
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(exportComparisonPDF)
+      .toHaveBeenCalledWith(
+        version1,
+        version2,
+        {
+          firstImage: undefined,
+          secondImage: undefined,
+        }
+      )
+  })
+
+  it('handles comparison PDF export errors', async () => {
+    vi.mocked(exportComparisonPDF)
+      .mockImplementation(() => {
+        throw new Error('Comparison export failed')
+      })
+
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent('Comparison export failed')
+  })
+
+  it('handles unknown comparison export errors', async () => {
+    vi.mocked(exportComparisonPDF)
+      .mockImplementation(() => {
+        throw 'Unknown failure'
+      })
+
+    const { user } = await setupComparison()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /Export Comparison PDF/,
+      })
+    )
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent(
+        'Unable to export comparison PDF.'
+      )
+  })
+})
+
+// ==========================================
+// SHARE DIALOG
+// ==========================================
+
+describe('SavedDesigns share dialog', () => {
+  it('opens an accessible share dialog', async () => {
+    const { dialog } = await setupShare()
+
+    expect(dialog)
+      .toHaveAttribute('aria-modal', 'true')
+  })
+
+  it('displays the correct design details', async () => {
+    const { shareDialog } = await setupShare()
+
+    const textarea = shareDialog.getByRole(
+      'textbox',
+      { name: 'Design details to share' }
+    )
+
+    expect((textarea as HTMLTextAreaElement).value).toContain('StyleVerse AI - Dress #1')
+
+    expect((textarea as HTMLTextAreaElement).value).toContain('Fabric: Silk')
+
+    expect((textarea as HTMLTextAreaElement).value).toContain('Color: #800020')
+
+    expect((textarea as HTMLTextAreaElement).value).toContain('Description: Elegant evening dress')
+  })
+
+  it('makes the share text read only', async () => {
+    const { shareDialog } = await setupShare()
+
+    expect(
+      shareDialog.getByRole('textbox')
+    ).toHaveAttribute('readonly')
+  })
+
+  it('selects the share text on focus', async () => {
+    const { shareDialog } = await setupShare()
+
+    const textarea = shareDialog.getByRole(
+      'textbox'
+    ) as HTMLTextAreaElement
+
+    fireEvent.focus(textarea)
+
+    expect(textarea.selectionStart).toBe(0)
+
+    expect(textarea.selectionEnd)
+      .toBe(textarea.value.length)
+  })
+
+  it('closes the dialog using the close button', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    await user.click(
+      shareDialog.getByRole('button', {
+        name: 'Close',
+      })
+    )
+
+    expect(screen.queryByRole('dialog'))
+      .not.toBeInTheDocument()
+  })
+
+  it('closes the dialog using the close icon', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    await user.click(
+      shareDialog.getByRole('button', {
+        name: 'Close share dialog',
+      })
+    )
+
+    expect(screen.queryByRole('dialog'))
+      .not.toBeInTheDocument()
+  })
+
+  it('closes when the backdrop is clicked', async () => {
+    const { dialog } = await setupShare()
+
+    fireEvent.click(dialog.parentElement!)
+
+    expect(screen.queryByRole('dialog'))
+      .not.toBeInTheDocument()
+  })
+
+  it('stays open when clicking inside the dialog', async () => {
+    const { dialog } = await setupShare()
+
+    fireEvent.click(dialog)
+
+    expect(dialog).toBeInTheDocument()
+  })
+})
+
+// ==========================================
+// CLIPBOARD FUNCTIONALITY
+// ==========================================
+
+describe('SavedDesigns clipboard functionality', () => {
+  it('copies design details to the clipboard', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    const writeText = vi.fn()
+      .mockResolvedValue(undefined)
+
+    const restore = stubBrowserProperty(
+      navigator,
+      'clipboard',
+      { writeText }
+    )
+
+    try {
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: 'Copy Details',
+        })
+      )
+
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'StyleVerse AI - Dress #1'
+        )
+      )
+
+      expect(
+        await screen.findByText(
+          'Design details copied.'
+        )
+      ).toBeInTheDocument()
+
+      expect(screen.queryByRole('dialog'))
+        .not.toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+
+  it('uses fallback copying when clipboard is unavailable', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    const restoreClipboard = stubBrowserProperty(
+      navigator,
+      'clipboard',
+      undefined
+    )
+
+    const execCommand = vi.fn()
+      .mockReturnValue(true)
+
+    const restoreCommand = stubBrowserProperty(
+      document,
+      'execCommand',
+      execCommand
+    )
+
+    try {
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: 'Copy Details',
+        })
+      )
+
+      expect(execCommand)
+        .toHaveBeenCalledWith('copy')
+
+      expect(
+        await screen.findByText(
+          'Design details copied.'
+        )
+      ).toBeInTheDocument()
+    } finally {
+      restoreClipboard()
+      restoreCommand()
+    }
+  })
+
+  it('uses fallback copying when clipboard rejects', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    const restoreClipboard = stubBrowserProperty(
+      navigator,
+      'clipboard',
+      {
+        writeText: vi.fn().mockRejectedValue(
+          new Error('Permission denied')
+        ),
+      }
+    )
+
+    const execCommand = vi.fn()
+      .mockReturnValue(true)
+
+    const restoreCommand = stubBrowserProperty(
+      document,
+      'execCommand',
+      execCommand
+    )
+
+    try {
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: 'Copy Details',
+        })
+      )
+
+      expect(execCommand)
+        .toHaveBeenCalledWith('copy')
+
+      expect(
+        await screen.findByText(
+          'Design details copied.'
+        )
+      ).toBeInTheDocument()
+    } finally {
+      restoreClipboard()
+      restoreCommand()
+    }
+  })
+
+  it('handles clipboard and fallback failures', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    const restoreClipboard = stubBrowserProperty(
+      navigator,
+      'clipboard',
+      undefined
+    )
+
+    const restoreCommand = stubBrowserProperty(
+      document,
+      'execCommand',
+      vi.fn().mockReturnValue(false)
+    )
+
+    try {
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: 'Copy Details',
+        })
+      )
+
+      expect(
+        await screen.findByRole('alert')
+      ).toHaveTextContent(
+        'Unable to copy design details.'
+      )
+
+      expect(screen.getByRole('dialog'))
+        .toBeInTheDocument()
+    } finally {
+      restoreClipboard()
+      restoreCommand()
+    }
+  })
+
+  it('disables dialog actions while copying', async () => {
+    const { user, shareDialog } = await setupShare()
+
+    const request = deferred<void>()
+
+    const restore = stubBrowserProperty(
+      navigator,
+      'clipboard',
+      {
+        writeText: vi.fn()
+          .mockReturnValue(request.promise),
+      }
+    )
+
+    try {
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: 'Copy Details',
+        })
+      )
+
+      expect(
+        shareDialog.getByRole('button', {
+          name: 'Copying...',
+        })
+      ).toBeDisabled()
+
+      expect(
+        shareDialog.getByRole('button', {
+          name: 'Close share dialog',
+        })
+      ).toBeDisabled()
+
+      await act(async () => {
+        request.resolve(undefined)
+      })
+
+      expect(screen.queryByRole('dialog'))
+        .not.toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+})
+
+// ==========================================
+// NATIVE SHARING
+// ==========================================
+
+describe('SavedDesigns native sharing', () => {
+  it('hides native sharing when unsupported', async () => {
+    const restore = stubBrowserProperty(
+      navigator,
+      'share',
+      undefined
+    )
+
+    try {
+      const { shareDialog } = await setupShare()
+
+      expect(
+        shareDialog.queryByRole('button', {
+          name: '↗ Share',
+        })
+      ).not.toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+
+  it('shares design details successfully', async () => {
+    const share = vi.fn()
+      .mockResolvedValue(undefined)
+
+    const restore = stubBrowserProperty(
+      navigator,
+      'share',
+      share
+    )
+
+    try {
+      const { user, shareDialog } = await setupShare()
+
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: '↗ Share',
+        })
+      )
+
+      expect(share).toHaveBeenCalledWith({
+        title: 'StyleVerse AI - Dress',
+        text: expect.stringContaining(
+          'StyleVerse AI - Dress #1'
+        ),
+      })
+
+      expect(
+        await screen.findByText(
+          'Design shared successfully.'
+        )
+      ).toBeInTheDocument()
+
+      expect(screen.queryByRole('dialog'))
+        .not.toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+
+  it('handles cancelled native sharing', async () => {
+    const restore = stubBrowserProperty(
+      navigator,
+      'share',
+      vi.fn().mockRejectedValue(
+        new DOMException('Cancelled', 'AbortError')
+      )
+    )
+
+    try {
+      const { user, shareDialog } = await setupShare()
+
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: '↗ Share',
+        })
+      )
+
+      expect(screen.queryByRole('alert'))
+        .not.toBeInTheDocument()
+
+      expect(screen.getByRole('dialog'))
+        .toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+
+  it('handles native sharing failures', async () => {
+    const restore = stubBrowserProperty(
+      navigator,
+      'share',
+      vi.fn().mockRejectedValue(
+        new Error('Sharing unavailable')
+      )
+    )
+
+    try {
+      const { user, shareDialog } = await setupShare()
+
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: '↗ Share',
+        })
+      )
+
+      expect(
+        await screen.findByRole('alert')
+      ).toHaveTextContent(
+        'Sharing failed. Try Copy Details.'
+      )
+    } finally {
+      restore()
+    }
+  })
+
+  it('disables dialog actions while sharing', async () => {
+    const request = deferred<void>()
+
+    const restore = stubBrowserProperty(
+      navigator,
+      'share',
+      vi.fn().mockReturnValue(request.promise)
+    )
+
+    try {
+      const { user, dialog, shareDialog } =
+        await setupShare()
+
+      await user.click(
+        shareDialog.getByRole('button', {
+          name: '↗ Share',
+        })
+      )
+
+      expect(
+        shareDialog.getByRole('button', {
+          name: 'Sharing...',
+        })
+      ).toBeDisabled()
+
+      expect(
+        shareDialog.getByRole('button', {
+          name: 'Copy Details',
+        })
+      ).toBeDisabled()
+
+      fireEvent.click(dialog.parentElement!)
+
+      expect(dialog).toBeInTheDocument()
+
+      await act(async () => {
+        request.resolve(undefined)
+      })
+
+      expect(screen.queryByRole('dialog'))
+        .not.toBeInTheDocument()
+    } finally {
+      restore()
+    }
+  })
+})
+
+// ==========================================
+// ADDITIONAL VERSION SELECTION TESTS
+// ==========================================
+
+describe('SavedDesigns advanced version selection', () => {
+  it('changes the first selected version', async () => {
+    const { user } = await setupComparison([
+      version3,
+      version2,
+      version1,
+    ])
+
+    await user.selectOptions(
+      screen.getByLabelText('First Version'),
+      '1'
+    )
+
+    expect(
+      screen.getByLabelText('First Version')
+    ).toHaveValue('1')
+
+    expect(
+      comparisonTable()
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual(['Property', 'V1', 'V3'])
+  })
+
+  it('changes the second selected version', async () => {
+    const { user } = await setupComparison([
+      version3,
+      version2,
+      version1,
+    ])
+
+    await user.selectOptions(
+      screen.getByLabelText('Second Version'),
+      '1'
+    )
+
+    expect(
+      screen.getByLabelText('Second Version')
+    ).toHaveValue('1')
+
+    expect(
+      comparisonTable()
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual(['Property', 'V2', 'V1'])
+  })
+
+  it('disables the version selected in the other dropdown', async () => {
+    await setupComparison()
+
+    const firstSelect = within(
+      screen.getByLabelText('First Version')
+    )
+
+    expect(
+      firstSelect.getByRole('option', {
+        name: 'Version 2',
+      })
+    ).toBeDisabled()
+  })
+
+  it('clears history when loading a design into Studio', async () => {
+    const { user, onLoadDesign } =
+      await setupComparison()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'Load in Studio',
+      })
+    )
+
+    expect(onLoadDesign)
+      .toHaveBeenCalledWith(dress)
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Version History',
+      })
+    ).not.toBeInTheDocument()
+  })
+
+  it('clears history when deleting a design', async () => {
+    const { user } = await setupComparison()
+
+    await user.click(
+      designCard(1).getByRole('button', {
+        name: 'Delete Design',
+      })
+    )
+
+    expect(
+      await screen.findByText(
+        'Design deleted successfully.'
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Version History',
+      })
+    ).not.toBeInTheDocument()
+
+    expect(screen.queryByTestId('mock-garment-viewer'))
+      .not.toBeInTheDocument()
+  })
+})

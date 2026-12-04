@@ -136,7 +136,7 @@ const ZOOM_STEP = 0.8
 // FABRIC TEXTURES AND PATTERNS
 // ==========================================
 
-function createFabricTexture(
+export function createFabricTexture(
   fabric: FabricType,
   pattern: FabricPattern
 ) {
@@ -393,7 +393,7 @@ function createFabricTexture(
 // FABRIC MATERIAL
 // ==========================================
 
-function Fabric({
+export function Fabric({
   color,
   fabric,
 }: {
@@ -429,7 +429,7 @@ function Fabric({
 // GARMENT GEOMETRY
 // ==========================================
 
-function Sleeves({
+export function Sleeves({
   color,
   fabric,
   sleeveLength,
@@ -632,7 +632,7 @@ function Pants(props: ModelProps) {
 // GARMENT MODEL SELECTOR
 // ==========================================
 
-function GarmentModel({
+export function GarmentModel({
   garment,
   color,
   fabric = 'Cotton',

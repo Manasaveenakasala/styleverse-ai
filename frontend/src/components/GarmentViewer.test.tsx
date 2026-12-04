@@ -1295,3 +1295,482 @@ describe('GarmentViewer orbit configuration', () => {
     ).toBeCloseTo(-8)
   })
 })
+
+// ==========================================
+// BATCH 3 - PNG EXPORT
+// ==========================================
+
+const mockPNGImage =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB'
+
+const pngErrorMessage =
+  'Unable to download the 3D preview. Please try again.'
+
+function mockPNGDownload() {
+  const downloads: Array<{
+    filename: string
+    href: string
+    attached: boolean
+  }> = []
+
+  const toDataURL = vi
+    .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    .mockReturnValue(mockPNGImage)
+
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      downloads.push({
+        filename: this.download,
+        href: this.href,
+        attached: document.body.contains(this),
+      })
+    })
+
+  const consoleError = vi
+    .spyOn(console, 'error')
+    .mockImplementation(() => {})
+
+  return {
+    downloads,
+    toDataURL,
+    click,
+    consoleError,
+  }
+}
+
+function pngDownloadButton() {
+  return screen.getByRole('button', {
+    name: /Download.*PNG/i,
+  })
+}
+
+// ==========================================
+// PNG GENERATION AND DOWNLOAD
+// ==========================================
+
+describe('GarmentViewer PNG generation', () => {
+  it('displays an enabled PNG download button', () => {
+    setup()
+
+    expect(pngDownloadButton()).toBeEnabled()
+  })
+
+  it('generates the canvas image using PNG format', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    await user.click(pngDownloadButton())
+
+    expect(mocks.toDataURL)
+      .toHaveBeenCalledTimes(1)
+
+    expect(mocks.toDataURL)
+      .toHaveBeenCalledWith('image/png')
+  })
+
+  it('downloads the generated canvas image', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    await user.click(pngDownloadButton())
+
+    expect(mocks.click)
+      .toHaveBeenCalledTimes(1)
+
+    expect(mocks.downloads[0].href)
+      .toBe(mockPNGImage)
+  })
+
+  it('attaches and removes the temporary download link', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    await user.click(pngDownloadButton())
+
+    expect(mocks.downloads[0].attached)
+      .toBe(true)
+
+    expect(
+      document.querySelectorAll('a[download]')
+    ).toHaveLength(0)
+  })
+
+  it('supports repeated PNG downloads', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    await user.click(pngDownloadButton())
+    await user.click(pngDownloadButton())
+
+    expect(mocks.toDataURL)
+      .toHaveBeenCalledTimes(2)
+
+    expect(mocks.downloads)
+      .toHaveLength(2)
+
+    expect(screen.queryByRole('alert'))
+      .not.toBeInTheDocument()
+  })
+})
+
+// ==========================================
+// GARMENT-SPECIFIC FILENAMES
+// ==========================================
+
+describe('GarmentViewer PNG garment filenames', () => {
+  it.each([
+    'Dress',
+    'Jacket',
+    'Shirt',
+    'Skirt',
+    'Pants',
+  ] as const)(
+    'generates the correct filename for %s',
+    async (garment) => {
+      const { user } = setup({
+        garment,
+        fabric: 'Cotton',
+        pattern: 'Solid',
+      })
+
+      const mocks = mockPNGDownload()
+
+      await user.click(pngDownloadButton())
+
+      expect(mocks.downloads[0].filename)
+        .toBe(
+          `styleverse-${garment.toLowerCase()}-cotton-solid-front.png`
+        )
+    }
+  )
+})
+
+// ==========================================
+// FABRIC-SPECIFIC FILENAMES
+// ==========================================
+
+describe('GarmentViewer PNG fabric filenames', () => {
+  it.each([
+    'Cotton',
+    'Silk',
+    'Denim',
+    'Leather',
+  ] as const)(
+    'includes the selected %s fabric',
+    async (fabric) => {
+      const { user } = setup({
+        garment: 'Dress',
+        fabric,
+        pattern: 'Solid',
+      })
+
+      const mocks = mockPNGDownload()
+
+      await user.click(pngDownloadButton())
+
+      expect(mocks.downloads[0].filename)
+        .toBe(
+          `styleverse-dress-${fabric.toLowerCase()}-solid-front.png`
+        )
+    }
+  )
+})
+
+// ==========================================
+// PATTERN-SPECIFIC FILENAMES
+// ==========================================
+
+describe('GarmentViewer PNG pattern filenames', () => {
+  it.each([
+    ['Solid', 'solid'],
+    ['Stripes', 'stripes'],
+    ['Floral', 'floral'],
+    ['Plaid', 'plaid'],
+    ['Polka Dots', 'polka-dots'],
+  ] as const)(
+    'includes the selected %s pattern',
+    async (pattern, filenamePattern) => {
+      const { user } = setup({
+        garment: 'Dress',
+        fabric: 'Cotton',
+      })
+
+      const mocks = mockPNGDownload()
+
+      await user.click(patternButton(pattern))
+      await user.click(pngDownloadButton())
+
+      expect(mocks.downloads[0].filename)
+        .toBe(
+          `styleverse-dress-cotton-${filenamePattern}-front.png`
+        )
+    }
+  )
+})
+
+// ==========================================
+// CAMERA-SPECIFIC FILENAMES
+// ==========================================
+
+describe('GarmentViewer PNG camera filenames', () => {
+  it.each([
+    'Front',
+    'Back',
+    'Left',
+    'Right',
+  ] as const)(
+    'includes the %s camera view',
+    async (view) => {
+      const { user } = setup({
+        garment: 'Jacket',
+        fabric: 'Leather',
+        pattern: 'Solid',
+      })
+
+      const mocks = mockPNGDownload()
+
+      await user.click(cameraButton(view))
+      await user.click(pngDownloadButton())
+
+      expect(mocks.downloads[0].filename)
+        .toBe(
+          `styleverse-jacket-leather-solid-${view.toLowerCase()}.png`
+        )
+    }
+  )
+})
+
+// ==========================================
+// PNG ERROR HANDLING
+// ==========================================
+
+describe('GarmentViewer PNG error handling', () => {
+  it('handles a missing 3D canvas', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    const canvasContainer = screen.getByTestId(
+      'mock-3d-canvas'
+    )
+
+    const canvas =
+      canvasContainer.querySelector('canvas')
+
+    expect(canvas).not.toBeNull()
+
+    const parent = canvas!.parentNode!
+    const nextSibling = canvas!.nextSibling
+
+    canvas!.remove()
+
+    try {
+      await user.click(pngDownloadButton())
+
+      expect(screen.getByRole('alert'))
+        .toHaveTextContent(pngErrorMessage)
+
+      expect(mocks.click)
+        .not.toHaveBeenCalled()
+
+      expect(mocks.consoleError)
+        .toHaveBeenCalledWith(
+          'PNG download failed:',
+          expect.objectContaining({
+            message: '3D canvas not found.',
+          })
+        )
+    } finally {
+      parent.insertBefore(canvas!, nextSibling)
+    }
+  })
+
+  it('handles canvas image generation failures', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    mocks.toDataURL.mockImplementation(() => {
+      throw new Error('Canvas generation failed')
+    })
+
+    await user.click(pngDownloadButton())
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent(pngErrorMessage)
+
+    expect(mocks.click)
+      .not.toHaveBeenCalled()
+  })
+
+  it('handles canvas security errors', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    mocks.toDataURL.mockImplementation(() => {
+      throw new DOMException(
+        'Canvas is not origin-clean',
+        'SecurityError'
+      )
+    })
+
+    await user.click(pngDownloadButton())
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent(pngErrorMessage)
+
+    expect(mocks.downloads)
+      .toHaveLength(0)
+  })
+
+  it('handles download link failures', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    mocks.click.mockImplementation(() => {
+      throw new Error('Download failed')
+    })
+
+    try {
+      await user.click(pngDownloadButton())
+
+      expect(screen.getByRole('alert'))
+        .toHaveTextContent(pngErrorMessage)
+
+      expect(mocks.consoleError)
+        .toHaveBeenCalledWith(
+          'PNG download failed:',
+          expect.any(Error)
+        )
+    } finally {
+      document
+        .querySelectorAll('a[download]')
+        .forEach(link => link.remove())
+    }
+  })
+
+  it('clears the previous error after a successful retry', async () => {
+    const { user } = setup()
+    const mocks = mockPNGDownload()
+
+    mocks.toDataURL.mockImplementationOnce(() => {
+      throw new Error('Temporary canvas failure')
+    })
+
+    await user.click(pngDownloadButton())
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent(pngErrorMessage)
+
+    await user.click(pngDownloadButton())
+
+    expect(screen.queryByRole('alert'))
+      .not.toBeInTheDocument()
+
+    expect(mocks.downloads)
+      .toHaveLength(1)
+  })
+})
+
+// ==========================================
+// COMPARISON MODE PNG EXPORT
+// ==========================================
+
+describe('GarmentViewer comparison PNG export', () => {
+  it('downloads a historical version preview', async () => {
+    const { user } = setup({
+      garment: 'Dress',
+      fabric: 'Silk',
+      pattern: 'Floral',
+      comparisonMode: true,
+    })
+
+    const mocks = mockPNGDownload()
+
+    expect(
+      screen.getByRole('button', {
+        name: /Download PNG/,
+      })
+    ).toBeEnabled()
+
+    await user.click(pngDownloadButton())
+
+    expect(mocks.downloads[0].filename)
+      .toBe(
+        'styleverse-dress-silk-floral-front.png'
+      )
+
+    expect(mocks.downloads[0].href)
+      .toBe(mockPNGImage)
+  })
+
+  it('downloads comparison previews independently', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <>
+        <div data-testid="png-first-viewer">
+          <GarmentViewer
+            garment="Dress"
+            color="#800020"
+            fabric="Silk"
+            pattern="Floral"
+            comparisonMode
+          />
+        </div>
+
+        <div data-testid="png-second-viewer">
+          <GarmentViewer
+            garment="Jacket"
+            color="#000000"
+            fabric="Leather"
+            pattern="Plaid"
+            comparisonMode
+          />
+        </div>
+      </>
+    )
+
+    const mocks = mockPNGDownload()
+
+    const first = within(
+      screen.getByTestId('png-first-viewer')
+    )
+
+    const second = within(
+      screen.getByTestId('png-second-viewer')
+    )
+
+    await user.click(
+      second.getByRole('button', {
+        name: 'Back',
+      })
+    )
+
+    await user.click(
+      first.getByRole('button', {
+        name: /Download PNG/,
+      })
+    )
+
+    await user.click(
+      second.getByRole('button', {
+        name: /Download PNG/,
+      })
+    )
+
+    expect(mocks.downloads)
+      .toHaveLength(2)
+
+    expect(mocks.downloads[0].filename)
+      .toBe(
+        'styleverse-dress-silk-floral-front.png'
+      )
+
+    expect(mocks.downloads[1].filename)
+      .toBe(
+        'styleverse-jacket-leather-plaid-back.png'
+      )
+  })
+})
